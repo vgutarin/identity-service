@@ -10,6 +10,7 @@ import vg.identity.entity.IdentityApplicationUserClaimEntityId;
 import vg.identity.entity.IdentityWorkspaceEntity;
 import vg.identity.entity.IdentityWorkspaceScopeClaimDictionaryEntity;
 import vg.identity.model.access.Permission;
+import vg.identity.model.IdentityApplicationClaimUser;
 import vg.identity.repository.IdentityApplicationRepository;
 import vg.identity.repository.IdentityApplicationUserClaimRepository;
 import vg.identity.repository.IdentityUserRepository;
@@ -17,6 +18,8 @@ import vg.identity.repository.IdentityWorkspaceScopeClaimDictionaryRepository;
 import vg.unique.id.model.UniqueId;
 
 import java.util.Locale;
+import java.util.List;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -39,6 +42,20 @@ public class IdentityApplicationClaimService {
     private final IdentityUserRepository userRepository;
     private final IdentityWorkspaceScopeClaimDictionaryRepository dictionaryRepository;
     private final EncryptionService encryptionService;
+    private final AuthorityChecker authorityChecker;
+
+    @PreAuthorize("@authorityChecker.hasAuthority(#applicationUniqueId, '" + Permission.App.READ + "')")
+    @Transactional(readOnly = true)
+    public List<IdentityApplicationClaimUser> findUsersWithClaims(UniqueId applicationUniqueId) {
+        var includeNonmembers = authorityChecker.hasAuthority(Permission.User.READ);
+        return claimRepository.findUsersWithClaims(applicationUniqueId.getLongValue(), includeNonmembers).stream()
+                .map(user -> IdentityApplicationClaimUser.builder().uniqueId(new UniqueId(user.getUniqueId()))
+                        .displayName(user.getDisplayName()).build())
+                .sorted(Comparator.comparing(IdentityApplicationClaimUser::displayName,
+                                Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                        .thenComparing(user -> user.uniqueId().toString()))
+                .toList();
+    }
 
     @PreAuthorize("@authorityChecker.hasAuthority(#applicationUniqueId, '" + Permission.App.CLAIM_CREATE + "')")
     @Transactional

@@ -5,6 +5,8 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.browserless.SpringBrowserlessTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -51,8 +53,32 @@ class PasswordRecoveryRequestViewTest extends SpringBrowserlessTest {
         assertConfirmationShown();
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "en, Enter a valid email address.",
+            "uk-UA, Введіть коректну email-адресу."
+    })
+    void malformedEmail_hasLocalizedFeedbackAndKeepsNeutralSubmission(String language, String error) {
+        localization.setCurrentLocale(java.util.Locale.forLanguageTag(language));
+        navigate(PasswordRecoveryRequestView.class);
+        var email = find(EmailField.class).single();
+        assertThat(email.getErrorMessage()).isEqualTo(error);
+        assertThat(email.isInvalid()).isFalse();
+
+        test(email).setValue("invalid-email");
+        test(find(Button.class).single()).click();
+
+        verify(actionTokenService).requestPasswordReset(eq("invalid-email"), any());
+        assertConfirmationShown();
+        assertThat(find(EmailField.class).exists()).isFalse();
+    }
+
     private void assertConfirmationShown() {
         assertThat(find(Span.class).all())
                 .anyMatch(span -> localization.i18n("password.recovery.confirmation").equals(span.getText()));
+        assertThat(find(com.vaadin.flow.router.RouterLink.class).single().getHref()).isEqualTo("login");
+        assertThat(find(com.vaadin.flow.component.icon.Icon.class).all()).hasSize(1)
+                .allMatch(com.vaadin.flow.component.Component::isAttached);
+        assertThat(find(Span.class).all()).anyMatch(span -> "status".equals(span.getElement().getAttribute("role")));
     }
 }

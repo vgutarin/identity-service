@@ -12,6 +12,7 @@ import vg.identity.entity.IdentityUserEntity;
 import vg.identity.entity.IdentityWorkspaceEntity;
 import vg.identity.entity.IdentityWorkspaceScopeClaimDictionaryEntity;
 import vg.identity.model.IdentityApplicationUserPrincipal;
+import vg.identity.model.IdentityApplicationClaimUser;
 import vg.identity.model.access.Permission;
 import vg.identity.repository.IdentityApplicationRepository;
 import vg.identity.repository.IdentityApplicationUserClaimRepository;
@@ -20,6 +21,7 @@ import vg.identity.repository.IdentityWorkspaceScopeClaimDictionaryRepository;
 import vg.unique.id.model.UniqueId;
 
 import java.util.Optional;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,6 +46,9 @@ class IdentityApplicationClaimServiceTest {
     private IdentityWorkspaceScopeClaimDictionaryRepository dictionaryRepository;
     @Mock
     private EncryptionService encryptionService;
+    @Mock private AuthorityChecker authorityChecker;
+    @Mock private IdentityApplicationUserClaimRepository.UserWithClaims firstClaimUser;
+    @Mock private IdentityApplicationUserClaimRepository.UserWithClaims secondClaimUser;
 
     private IdentityApplicationClaimService service;
 
@@ -54,8 +59,45 @@ class IdentityApplicationClaimServiceTest {
                 claimRepository,
                 userRepository,
                 dictionaryRepository,
-                encryptionService
+                encryptionService,
+                authorityChecker
         );
+    }
+
+    @Test
+    void findUsersWithClaims_withUserRead_includesNonmembersAndSortsLightweightIdentities() {
+        var app = new UniqueId(42L);
+        when(authorityChecker.hasAuthority(Permission.User.READ)).thenReturn(true);
+        when(claimRepository.findUsersWithClaims(42L, true)).thenReturn(List.of(firstClaimUser, secondClaimUser));
+        when(firstClaimUser.getUniqueId()).thenReturn(2L);
+        when(firstClaimUser.getDisplayName()).thenReturn("zebra");
+        when(secondClaimUser.getUniqueId()).thenReturn(3L);
+        when(secondClaimUser.getDisplayName()).thenReturn("Alice");
+
+        assertThat(service.findUsersWithClaims(app)).containsExactly(
+                IdentityApplicationClaimUser.builder().uniqueId(new UniqueId(3L)).displayName("Alice").build(),
+                IdentityApplicationClaimUser.builder().uniqueId(new UniqueId(2L)).displayName("zebra").build());
+        verifyNoInteractions(userRepository, dictionaryRepository, encryptionService);
+    }
+
+    @Test
+    void findUsersWithClaims_withoutUserRead_usesMembersOnlyQuery() {
+        when(claimRepository.findUsersWithClaims(42L, false)).thenReturn(List.of());
+
+        assertThat(service.findUsersWithClaims(new UniqueId(42L))).isEmpty();
+        verifyNoInteractions(userRepository, dictionaryRepository, encryptionService);
+    }
+
+    @Test
+    void findUsersWithClaims_withEqualLabels_sortsByCanonicalId() {
+        when(claimRepository.findUsersWithClaims(42L, false)).thenReturn(List.of(firstClaimUser, secondClaimUser));
+        when(firstClaimUser.getUniqueId()).thenReturn(3L);
+        when(firstClaimUser.getDisplayName()).thenReturn("same");
+        when(secondClaimUser.getUniqueId()).thenReturn(2L);
+        when(secondClaimUser.getDisplayName()).thenReturn("Same");
+
+        assertThat(service.findUsersWithClaims(new UniqueId(42L))).extracting(IdentityApplicationClaimUser::uniqueId)
+                .containsExactly(new UniqueId(2L), new UniqueId(3L));
     }
 
     /**
@@ -81,6 +123,9 @@ class IdentityApplicationClaimServiceTest {
                 "getUserClaims", UniqueId.class, UniqueId.class);
         assertThat(read.getAnnotation(PreAuthorize.class)).isNotNull();
         assertThat(read.getAnnotation(PreAuthorize.class).value())
+                .isEqualTo("@authorityChecker.hasAuthority(#applicationUniqueId, '" + Permission.App.READ + "')");
+        var list = IdentityApplicationClaimService.class.getMethod("findUsersWithClaims", UniqueId.class);
+        assertThat(list.getAnnotation(PreAuthorize.class).value())
                 .isEqualTo("@authorityChecker.hasAuthority(#applicationUniqueId, '" + Permission.App.READ + "')");
     }
 

@@ -32,7 +32,9 @@ class PasswordRecoveryLocalizationTest {
             "password.reset.link.missing",
             "password.reset.link.invalidOrExpired",
             "password.reset.requestNew",
-            "login.forgotPassword.link"
+            "login.forgotPassword.link",
+            "login.error.usernameRequired",
+            "login.error.passwordRequired"
     );
 
     @Test

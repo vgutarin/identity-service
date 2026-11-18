@@ -1,58 +1,44 @@
 # Authentication and recovery
 
-## Responsibility and language
+An action token is a single-use, expiring secret for email confirmation, Telegram binding, or
+password reset. Consumption checks the hash, type, and expiry under a lock. Invalid and used
+tokens fail without exposing account or token state. [Token settings](../engineering/configuration.md#action-tokens).
 
-Authenticate local/Telegram users and complete one-time email actions. An **action token** is a
-single-use, expiring opaque key for email confirmation, Telegram binding, or password reset.
-**Consent** records a user's permission to retain personal data.
+## Email and passwords
 
-## Commands and queries
+Email confirmation collects missing personal-data consent and provisions credentials for pending
+users. It verifies the email channel, consumes the token, and can offer a Telegram binding link.
+Invited users set their initial password through confirmation. Consent is recorded on successful
+identity establishment or confirmation.
 
-- Email confirmation requires missing consent, optionally provisions credentials for a new user,
-  verifies the email channel, and consumes its action. A configured bot can supply a Telegram-binding link.
-  Invitations use this flow for initial password setup.
-- Password recovery returns a neutral outcome. It issues reset mail only for a verified email attached
-  to a user, subject to per-client rate limiting and per-channel cooldown. Reset locks/validates the token,
-  enforces `PasswordPolicy` (minimum length 10, lowercase, uppercase, and digit), changes the password,
-  and consumes the token. Weak passwords leave it usable.
-- Telegram login verifies WebApp `initData` HMAC-SHA256 signature in constant time and `auth_date`
-  lifetime against the configured bot.
-  Bound users authenticate; unknown users receive a greeting. Email/binding actions can require consent
-  and provisioning credentials.
-- Application Telegram authentication is separately consent-gated; see the
-  [API contract](../api/identity-application-api.md#consent-gate-data-safety).
-- Phone sharing accepts only private-chat self-contacts whose sender ID matches the contact user ID,
-  resolving to an established consented Telegram user. It normalizes to E.164, updates the encrypted
-  global channel phone, and enables disclosure only for that bot's application membership.
-  The value is contact data, not independent phone verification.
+Password recovery returns a neutral outcome. It sends reset mail only for verified email
+channels attached to a user, subject to per-client rate limiting and per-email cooldown.
+Reset changes the password and consumes the token after validation. Passwords require at least
+10 characters, with lowercase, uppercase, and a digit. A rejected password leaves the token usable.
+[Session and rate-limit scope](../engineering/engineering-notes.md#authentication-runtime).
+
+## Telegram
+
+Telegram login checks the WebApp `initData` signature and age with the configured bot. Bound users
+authenticate and unbound users receive a greeting. Email confirmation or binding through Telegram
+can require consent and provisioning. Binding rejects conflicts with another user.
+[Application authentication consent](../api/identity-application-api.md#consent-gate-data-safety).
 
 ## Invariants and consistency
 
-- Validate action secret, type, and expiry; lock before state-changing consumption. Invalid, expired,
-  tampered, used, or wrong-type actions produce neutral failures without exposing account/token state.
-  Opaque secrets are hashed and verified in constant time.
-- Record consent only when a flow successfully establishes/confirms identity. Application authentication
-  without consent creates no user. Email actions enqueue delivery in the existing command queue.
-- Invalid/unknown/provisional/unconsented or third-party contacts change nothing. Webhook authentication
-  binds the application and current stored bot ID. Bot replacement invalidates the old secret;
-  same-bot token rotation retains it. Bots without stored IDs cannot authenticate updates.
-- Repeated valid contacts replace the same phone/disclosure flag; update IDs are not persisted.
-  **Limitation:** replaying an old valid contact after revocation can re-enable disclosure. Track the
-  [unresolved revocation boundary](../open-decisions.md#telegram-phone-disclosure-replay) before relying
-  on revocation to reject delayed/replayed updates.
-- Bot lookup and webhook failure handling follow
-  [engineering notes](../engineering/engineering-notes.md#telegram-bot-webhooks).
+Phone sharing accepts a private-chat self-contact when sender and contact IDs match and resolve
+to an established, consented Telegram user. It normalizes to E.164, updates the encrypted global
+Telegram channel phone, and sets disclosure for that bot's application membership. The number is
+contact data and does not establish independent phone verification.
 
-## Interactions and evidence
+Invalid, provisional, unconsented, and third-party contacts make no change. Webhook authentication
+uses the application and validated bot ID. A bot replacement invalidates the old secret. Same-bot
+rotation retains it. Bots without stored IDs cannot authenticate updates.
 
-[Runtime notes](../engineering/engineering-notes.md#authentication-runtime) cover per-instance throttling
-and session invalidation. REST API-key security is separate from browser sessions.
+A repeated valid contact replaces the same value and flag. Update IDs are not stored, so a replay
+after revocation can re-enable disclosure. [Open replay decision](../open-decisions.md#telegram-phone-disclosure-replay).
 
-- [Action issuance](../../../identity-logic/src/main/java/vg/identity/service/IdentityActionTokenService.java)
-  and [processing](../../../identity-logic/src/main/java/vg/identity/service/IdentityActionTokenProcessorService.java).
-- [Telegram login](../../../identity-logic/src/main/java/vg/identity/service/TelegramLoginService.java),
-  [proof validation](../../../identity-logic/src/main/java/vg/identity/service/TelegramAuthenticationService.java),
-  [phone acceptance](../../../identity-logic/src/main/java/vg/identity/service/TelegramPhoneWebhookService.java).
-- [Action integration tests](../../../identity-logic/src/test/java/vg/identity/service/IdentityActionTokenProcessorServiceIntegrationTest.java),
-  [login tests](../../../identity-logic/src/test/java/vg/identity/service/TelegramLoginServiceTest.java),
-  [bot lookup integration](../../../identity-logic/src/test/java/vg/identity/service/TelegramBotLookupIntegrationTest.java).
+## Evidence
+
+- [Action processing tests](../../../identity-logic/src/test/java/vg/identity/service/IdentityActionTokenProcessorServiceIntegrationTest.java).
+- [Telegram phone tests](../../../identity-logic/src/test/java/vg/identity/service/TelegramPhoneWebhookServiceIntegrationTest.java).

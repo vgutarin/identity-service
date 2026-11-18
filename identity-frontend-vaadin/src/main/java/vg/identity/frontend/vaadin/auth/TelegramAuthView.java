@@ -17,6 +17,7 @@ import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.service.VaadinAuthenticationService;
 import vg.identity.frontend.vaadin.ui.CredentialsForm;
 import vg.identity.frontend.vaadin.ui.LocalePicker;
+import vg.identity.frontend.vaadin.ui.UiActions;
 import vg.identity.model.UserProvisioningDetails;
 import vg.identity.service.TelegramLoginService;
 
@@ -55,13 +56,16 @@ public class TelegramAuthView extends VerticalLayout implements HasDynamicTitle 
         this.localization = localization;
 
         addClassName("telegram-auth-view");
-        setSizeFull();
+        addClassName("public-view");
+        setWidthFull();
+        setMinHeight("100dvh");
         setAlignItems(Alignment.CENTER);
         setJustifyContentMode(JustifyContentMode.CENTER);
 
         retry = new Button(i18n("telegram.auth.retry"), click -> requestTelegramInitData());
         retry.addClassName("telegram-auth-retry");
 
+        result.getElement().setAttribute("role", "status");
         add(new LocalePicker(localization), new H1(i18n("telegram.auth.title")), result, retry);
     }
 
@@ -100,7 +104,7 @@ public class TelegramAuthView extends VerticalLayout implements HasDynamicTitle 
         try {
             loginResult = loginService.login(initData, consentGranted, provisioning);
         } catch (RuntimeException e) {
-            log.error("Telegram login failed", e);
+            log.error("Telegram login failed: {}", e.getClass().getSimpleName());
             showFailure();
             return;
         }
@@ -133,6 +137,8 @@ public class TelegramAuthView extends VerticalLayout implements HasDynamicTitle 
         removeCredentialsForm();
         retry.setVisible(false);
         result.setText(i18n("telegram.auth.greeting") + " " + loginResult.greetingName());
+        result.getElement().setAttribute("tabindex", "-1");
+        result.getElement().callJsFunction("focus");
     }
 
     private void onConsentRequired() {
@@ -145,7 +151,7 @@ public class TelegramAuthView extends VerticalLayout implements HasDynamicTitle 
 
         consent = new Checkbox(i18n("personal.data.processing.consent.checkbox"));
         consent.addValueChangeListener(event -> {
-            if (!Boolean.TRUE.equals(event.getValue())) {
+            if (!event.isFromClient() || !Boolean.TRUE.equals(event.getValue())) {
                 return;
             }
             consent.setEnabled(false);
@@ -153,6 +159,7 @@ public class TelegramAuthView extends VerticalLayout implements HasDynamicTitle 
             login(true, null);
         });
         add(consent);
+        UiActions.restoreActionFocus(consent);
     }
 
     /**
@@ -186,6 +193,7 @@ public class TelegramAuthView extends VerticalLayout implements HasDynamicTitle 
         removeCredentialsForm();
         retry.setVisible(true);
         result.setText(i18n("telegram.auth.failed"));
+        UiActions.restoreActionFocus(retry);
     }
 
     private void removeConsent() {

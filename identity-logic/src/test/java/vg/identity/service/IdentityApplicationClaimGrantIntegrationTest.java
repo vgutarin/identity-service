@@ -27,6 +27,31 @@ class IdentityApplicationClaimGrantIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(username = ADMIN, roles = "USER")
+    void manageClaims_forNonmemberAcrossWorkspaceBoundary_doesNotCreateMembership() {
+        var admin = createIdentityUser(ADMIN);
+        var workspace = createWorkspace();
+        var application = createApplication(workspace);
+        grantWorkspacePermission(admin, workspace, Permission.App.READ);
+        grantWorkspacePermission(admin, workspace, Permission.App.CLAIM_CREATE);
+        grantWorkspacePermission(admin, workspace, Permission.App.CLAIM_DELETE);
+        var subject = createIdentityUser("outside-app-" + nextString());
+        var applicationUniqueId = new UniqueId(application.getUniqueId());
+        assertThat(applicationUserRepository.count()).isZero();
+
+        claimService.grantClaim(applicationUniqueId, subject.getUniqueId(), "permissions", "Orders.READ");
+
+        assertThat(claimService.getUserClaims(applicationUniqueId, subject.getUniqueId()))
+                .containsEntry("permissions", java.util.Set.of("orders.read"));
+        assertThat(applicationUserRepository.count()).isZero();
+
+        claimService.revokeClaim(applicationUniqueId, subject.getUniqueId(), "permissions", "orders.read");
+
+        assertThat(claimService.getUserClaims(applicationUniqueId, subject.getUniqueId())).isEmpty();
+        assertThat(applicationUserRepository.count()).isZero();
+    }
+
+    @Test
+    @WithMockUser(username = ADMIN, roles = "USER")
     void grantClaim_normalizesTheClaimBeforeInterningAndReferencingIt() {
         var admin = createIdentityUser(ADMIN);
         var workspace = createWorkspace();

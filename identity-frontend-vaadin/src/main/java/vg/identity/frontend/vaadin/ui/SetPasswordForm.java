@@ -1,5 +1,6 @@
 package vg.identity.frontend.vaadin.ui;
 
+import com.vaadin.flow.component.Focusable;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -7,11 +8,10 @@ import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import vg.identity.frontend.vaadin.service.LocalizationService;
-import vg.identity.model.PasswordPolicy;
-
 import java.util.Objects;
 import java.util.function.Consumer;
+import vg.identity.frontend.vaadin.service.LocalizationService;
+import vg.identity.model.PasswordPolicy;
 
 /**
  * Password-only form for the password-recovery flow: a new password entered twice (both with the reveal
@@ -32,6 +32,7 @@ public class SetPasswordForm extends VerticalLayout {
         this.localization = localization;
         setPadding(false);
         setSpacing(false);
+        addClassName("public-form");
         setWidthFull();
         setMaxWidth("360px");
 
@@ -39,6 +40,7 @@ public class SetPasswordForm extends VerticalLayout {
         password.setWidthFull();
         password.setRequiredIndicatorVisible(true);
         password.setRevealButtonVisible(true);
+        password.getElement().setPropertyMap("i18n", java.util.Map.of("reveal", i18n("ui.password.reveal")));
         password.setValueChangeMode(ValueChangeMode.EAGER);
         password.setHelperText(i18n("credentials.password.helper"));
 
@@ -46,6 +48,7 @@ public class SetPasswordForm extends VerticalLayout {
         confirm.setWidthFull();
         confirm.setRequiredIndicatorVisible(true);
         confirm.setRevealButtonVisible(true);
+        confirm.getElement().setPropertyMap("i18n", java.util.Map.of("reveal", i18n("ui.password.reveal")));
         confirm.setValueChangeMode(ValueChangeMode.EAGER);
 
         binder.forField(password)
@@ -80,6 +83,9 @@ public class SetPasswordForm extends VerticalLayout {
         try {
             binder.writeBean(model);
         } catch (ValidationException e) {
+            binder.validate().getFieldValidationErrors().stream().findFirst().ifPresent(error -> {
+                if (error.getField() instanceof Focusable<?> focusable) focusable.focus();
+            });
             // Field-level messages are already shown inline by the Binder.
             return;
         }

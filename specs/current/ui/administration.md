@@ -1,111 +1,134 @@
 # Administration UI
 
-## Purpose and actors
+The Vaadin administration routes require OWNER. Services enforce the permissions in the
+[administration domain](../logic/identity-administration.md). Shared controls follow the
+[UI standard](ui-consistency.md).
 
-The authenticated Vaadin UI lets OWNER users manage workspaces, applications, API keys, roles, members,
-role templates, claims, and user permissions. Vaadin route security complements domain authorization.
-
-## Routes and entry conditions
+## Routes
 
 | Route | Purpose |
 | --- | --- |
 | `/`, `/about` | Application shell and About. |
-| `/admin/workspaces` | List/create workspaces. |
-| `/admin/workspaces/:workspaceId` | Edit workspace; applications, roles, and users tabs. |
-| `/admin/applications/:applicationId` | Read-only application details, member list, and message history. |
-| `/admin/users` | User overview. |
-| `/admin/users-channels` | User-channel overview. |
-| `/admin/user-permissions` | Inspect/change user permissions. |
+| `/admin/workspaces` | List and create workspaces. |
+| `/admin/workspaces/:workspaceId` | Workspace details with Applications, Roles, and Users tabs. |
+| `/admin/applications/:applicationId` | Application details with Members, Messages, Claims, and API keys tabs. |
 | `/admin/role-templates` | Manage role templates. |
-| `/admin/application-claims` | Manage application-user claims. |
+| `/admin/user-permissions` | Inspect and edit user permissions. |
+| `/admin/users`, `/admin/users-channels` | Direct users to the workspace Users tab. |
 
-## Interactions and outcomes
+## Shell and navigation
 
-Workspace detail links back to the list. Its tabs manage applications, roles, and member channels.
-Application dialogs create/edit/delete Telegram bots and manage API keys. Issuance displays the key
-secret once for copying; later lists show metadata/revocation. Bot save confirms persistence and queued
-setup, not Telegram registration. Previous-webhook cleanup can fail the save synchronously.
+The shell provides a localized page heading, a drawer named Menu, a compact Eng/Ukr selector, an
+appearance menu, and Logout. The username hides on phone widths. Workspaces stays active on
+workspace and application details. The language selector reloads the same route and tab, honoring
+open drafts. Appearance defaults to System, which follows the device. Light or Dark applies
+immediately and persists for the Vaadin session without reloading the page.
+
+Workspace and application grids use whole-row navigation. Details show Created and Updated together
+below their domain fields. Each detail header owns Refresh, Edit, and Delete. Creating either entity
+opens its details. Edits preserve the active tab. Header Refresh reloads metadata, eligibility, and
+only the active tab. Losing tab access selects the first available tab and updates `tab` without
+changing other query values.
+
+Collection read failures clear stale rows and retain a scoped error and Refresh. An empty result
+appears only after a successful read.
+
+## Workspaces
+
+The workspace parent link returns to Workspaces. The Users tab lists complete channel identifiers
+and distinguishes verified channels from those awaiting verification. Add user validates the email
+inline and focuses the field when invalid. A submitted invitation uses the
+[email confirmation flow](authentication.md).
+
+Roles and Role templates preserve expanded branches by ID and wrap descriptions. Names are
+required on creation and read-only on editing, where initial focus goes to Description. The user
+permission tree also preserves expanded branches on Refresh. Permission checkboxes apply
+immediately and restore the last confirmed value on failure.
 
 ### Webhook controls
 
-Opening Applications or selecting **Refresh webhooks** starts one background batch; results appear
-individually. Rendering uses cached results. The localized **Webhook** column uses text plus color:
+The workspace Applications tab inspects webhooks on entry and through **Refresh webhooks**.
+Inspection runs in the background and displays results per application.
 
-| State | Interaction |
+| State | Outcome |
 | --- | --- |
-| **Not applicable** | Non-Telegram application. |
-| **Loading** / **Updating** | Work pending; duplicate action/refresh submissions disabled. |
-| **Unknown** | Inspection/action failed (including missing public URL or full queue); toggle disabled. |
-| **No** | Click to enable; a missing bot ID is validated/stored first. |
-| **Yes** / **Yes, incorrect URL** | Click to remove when a validated bot ID exists. |
+| Not applicable | The application is not a Telegram bot. |
+| Loading / Updating | The row operation is pending. |
+| Unknown | Inspection or a change failed. The toggle is unavailable. |
+| No | Enable when permitted. |
+| Yes / Yes, incorrect URL | Remove when permitted, after a named confirmation. |
 
-Clicks require configured webhook support/public URL and `app.update`. Tooltips explain the action,
-including removal of an incorrect URL; no confirmation dialog is shown. Success requires re-querying
-Telegram. Failure shows a generic localized error and **Unknown**, without remote details or retry.
-Inspection reflects URL agreement only, not secret validity or delivery health.
+Accessible names include the localized status and application name, plus the action when
+available. The removal prompt explains that setup can restore delivery. A local Refresh
+reconciles cached statuses and preserves a confirmed pending toggle in the same workspace.
+Only results relevant to the current application version and tab are displayed.
+[Webhook permissions and lifecycle](../logic/identity-administration.md#telegram-bot-lifecycle-and-webhook-administration).
 
-Version changes from bot-ID backfill update the row and subsequent actions/Edit without a page reload.
-Refreshes, workspace/bot changes, navigation, and toggles discard obsolete results; started remote work
-can still finish. While the tab has pending work, temporary UI polling delivers results, restoring the
-previous interval afterward. It does not query Telegram periodically.
+## Application details
 
-Removal has no persistent disable switch: saves, pending SET commands, or startup registration can
-restore it. [Administration logic](../logic/identity-administration.md) owns version/permission checks,
-remote consistency, and lifecycle cleanup; [engineering notes](../engineering/engineering-notes.md#background-administration-inspection-and-toggle)
-own executor and callback mechanics.
+The header shows the application's name, ID, URI, and timestamps. The parent link uses the
+workspace name and opens its Applications tab. If the name cannot load, the link uses the
+localized workspace type. If access to the parent is denied, it returns to Workspaces.
 
-Other writes show localized success notifications or shared localized errors. Role screens manage
-roles/permissions; workspace Users manages membership.
+A missing or invalid application shows an unavailable message. Denied access clears protected
+data and actions. A failed metadata read clears stale content and keeps Refresh available. Retry
+restores the active tab and page where available.
 
-### Application details
+| Tab | `tab` value | Read permission | Content |
+| --- | --- | --- | --- |
+| Members | `members` (default) | `app.read` | Name, user ID, first and last authentication. |
+| Messages | `messages` | `app.message.read` | Message and recipient IDs, state, failure reason, and dates. Newest first, 50 per page. |
+| Claims | `claims` | `app.read` | Users with claims for this application. |
+| API keys | `api-keys` | `app.read` | Key label, expiry, status, and permitted actions. |
 
-Application names in the workspace grid link to the OWNER-only details page. The header shows name,
-ID, URI, and creation/update dates; configuration payloads and credentials are excluded. Back navigation
-returns to the owning workspace's Applications tab. Invalid/missing applications show a localized
-unavailable state with navigation to Workspaces.
+### Bot editing
 
-Members is the default tab (`?tab=members`); Messages uses `?tab=messages`. Only permitted tabs appear:
-Members requires `app.read`, Messages `app.message.read`. Permissions are checked on activation/refresh;
-hidden tabs do not load data, and unauthorized/invalid requested tabs fall back to the first permitted tab.
-OWNER retains the existing permission bypass. No permitted tabs produces a localized access message.
-Permission changes insert/remove only affected tabs. Refresh and paging retain tab components and
-selection when permissions are unchanged. Selecting a tab replaces the current URL through Vaadin's
-History API, retaining the application path and other query parameters without navigating again.
+Edit requires `app.update` and `app.read`. It loads the current name and masked token. Saving
+without a replacement retains the token. A blank token fails validation. Failed or denied
+credential reads keep the dialog closed. A successful save confirms persistence and, when
+configured, queued webhook setup. [Bot lifecycle](../logic/identity-administration.md#telegram-bot-lifecycle-and-webhook-administration).
 
-Members shows name, user ID, and first/last authentication. Messages shows message/recipient IDs,
-localized status/failure reason, and timestamps, with Previous/Next paging (50 rows) and newest-first
-ordering. Both have manual refresh, empty states, and sanitized load errors; there is no automatic polling.
-Message history includes every submission source and survives recipient membership removal.
+### API keys
 
-The members grid shows an Actions column only with `app.message.send` for the selected application.
-Its envelope icon has a localized Send Message tooltip and accessible label. Opening it rechecks SEND
-and shows the recipient, a required multiline text field, Cancel, and Send. Message-history READ is
-independent and is not required to submit. Cancel/Escape closes without submitting; outside clicks do
-not discard a draft. Send validates the [plain-text content contract](../api/identity-application-api.md#application-messages)
-without trimming or interpreting markup, then calls the permission-gated administration service with
-the selected application/member and a generated UUID key. Send is disabled while submitting; success
-closes the dialog and confirms submission for asynchronous delivery, without claiming delivery success.
-Validation, permission, unavailable-recipient, and unexpected failures show localized safe feedback and
-retain the draft. An explicit retry of unchanged content reuses its key; editing content uses a new key.
-Refreshing rechecks column visibility; the service rechecks SEND at submission, including for an open dialog.
+Generate and Revoke require `app.update`. The Actions column is available with that permission,
+including on empty lists. Only eligible rows show Revoke. Generation requires a future UTC expiry.
+The date and time fields have separate accessible names and open their pickers through the toggles
+or keyboard. Invalid expiry shows an inline error.
 
-All new labels, browser/shell titles, paging counts, states, and feedback support Ukrainian and English.
-Dates/numbers use the selected locale with existing timezone behavior. The locale picker reloads the
-same route/tab; identifiers, application names, URI values, and URL parameters are not translated.
+Issuance reloads the list and opens a read-only result containing the secret once. A failed copy
+keeps the value available for manual copying. Revoke confirms the key and reloads its status.
+Failures show a scoped error with recovery through header Refresh.
 
-## Presentation and platform constraints
+### Sending messages
 
-The shell provides navigation; views use Vaadin 25.2 and the shared localization provider.
+Members exposes Send Message with `app.message.send` and Manage claims with `app.read`.
+The shared Actions column remains visible when the user has either permitted command, even
+without rows. A denied Send action is hidden and shows persistent feedback beside the grid.
 
-## Related contracts and evidence
+Send opens a dialog with the recipient, their ID, and a required multiline message. Submission
+requires SEND independently of message history access. Success closes the dialog and confirms
+queue acceptance. Failure preserves the draft. An explicit retry of unchanged text reuses its
+idempotency key. Editing the text uses a new key. [Message content](../api/identity-application-api.md#application-messages).
 
-- [Administration domain](../logic/identity-administration.md).
-- [Workspace detail](../../../identity-frontend-vaadin/src/main/java/vg/identity/frontend/vaadin/admin/IdentityWorkspaceDetails.java),
-  [applications tab](../../../identity-frontend-vaadin/src/main/java/vg/identity/frontend/vaadin/admin/IdentityWorkspaceApplicationsTab.java),
-  [webhook indicators](../../../identity-frontend-vaadin/src/main/java/vg/identity/frontend/vaadin/admin/TelegramWebhookIndicators.java).
-- [Indicator tests](../../../identity-frontend-vaadin/src/test/java/vg/identity/frontend/vaadin/admin/TelegramWebhookIndicatorsTest.java)
-  and [route security](../../../identity-frontend-vaadin/src/main/java/vg/identity/frontend/vaadin/config/SecurityConfiguration.java).
-- [Application details](../../../identity-frontend-vaadin/src/main/java/vg/identity/frontend/vaadin/admin/IdentityApplicationDetails.java),
-  [isolated view tests](../../../identity-frontend-vaadin/src/test/java/vg/identity/frontend/vaadin/admin/IdentityApplicationDetailsUnitTest.java),
-  [message dialog tests](../../../identity-frontend-vaadin/src/test/java/vg/identity/frontend/vaadin/admin/IdentityApplicationMessageDialogTest.java),
-  and [navigation/localization tests](../../../identity-frontend-vaadin/src/test/java/vg/identity/frontend/vaadin/admin/IdentityApplicationDetailsTest.java).
+### Managing claims
+
+Claims lists each user once, sorted by label and canonical ID. Add user opens a searchable picker
+that includes users without claims. With `user.read`, the table and picker can include nonmembers.
+Otherwise they are limited to application members. Picker selection survives a reload while the
+user remains eligible and directory access is unchanged.
+
+The member-row action and the Claims tab open the same user inspector. Scope and claim pairs are
+sorted by scope then by claim. Grant requires `app.claim.create` and defaults to scope `permissions`.
+Revoke requires `app.claim.delete` and confirmation. Its column remains visible when permitted,
+including when the list is empty. Invalid grants show inline errors and focus the first invalid
+field. Loss of read access clears protected claims and controls.
+
+The inspector loads on opening and reloads after changes without closing. The parent Claims
+table adds the first grant and removes the last one. A failed read can be retried by closing and
+reopening, with the usual dirty-draft protection. [Claim rules](../logic/identity-administration.md#application-user-claims).
+
+## Evidence
+
+- [Administration UI tests](../../../identity-frontend-vaadin/src/test/java/vg/identity/frontend/vaadin/admin/),
+  including application details, workspace refresh, claims, and webhook indicators.
+- [Shared control tests](../../../identity-frontend-vaadin/src/test/java/vg/identity/frontend/vaadin/ui/).

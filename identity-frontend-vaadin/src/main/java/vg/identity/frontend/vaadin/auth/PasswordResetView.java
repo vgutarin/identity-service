@@ -17,7 +17,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.service.VaadinAuthenticationService;
 import vg.identity.frontend.vaadin.ui.LocalePicker;
-import vg.identity.frontend.vaadin.ui.Notifications;
 import vg.identity.frontend.vaadin.ui.SetPasswordForm;
 import vg.identity.service.IdentityActionTokenProcessorService;
 import vg.identity.service.IdentityActionTokenService;
@@ -63,10 +62,13 @@ public class PasswordResetView extends VerticalLayout implements BeforeEnterObse
         this.sessionRegistry = sessionRegistry;
         this.localization = localization;
 
-        setSizeFull();
+        addClassName("public-view");
+        setWidthFull();
+        setMinHeight("100dvh");
         setJustifyContentMode(JustifyContentMode.CENTER);
         setAlignItems(Alignment.CENTER);
 
+        result.getElement().setAttribute("role", "status");
         add(new LocalePicker(localization), new H1(i18n("password.reset.title")), result);
     }
 
@@ -106,8 +108,9 @@ public class PasswordResetView extends VerticalLayout implements BeforeEnterObse
             signInAfterReset(reset.username());
         } catch (RuntimeException e) {
             // e.g. server-side weak-password rejection — the link is still usable, so keep the form.
-            log.warn("Password reset submission rejected", e);
-            Notifications.error(localization.i18n(e));
+            log.warn("Password reset submission rejected: {}", e.getClass().getSimpleName());
+            result.setText(localization.i18n("ui.error"));
+            result.getElement().setAttribute("role", "alert");
             if (form != null) {
                 form.resetSubmit();
             }

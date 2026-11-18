@@ -1,0 +1,11 @@
+  # Project-scoped Vaadin documentation MCP server.
+  # The endpoint is read-only and does not require credentials.
+  [mcp_servers.vaadin]
+    url = "https://mcp.vaadin.com/docs"
+
+  [mcp_servers.idea]
+    url = "http://127.0.0.1:64342/stream"
+
+  # Enable the Vaadin development-skills plugin only for this project.
+  [plugins."vaadin-skills@vaadin-marketplace"]
+    enabled = true

@@ -1,6 +1,6 @@
 package vg.identity.frontend.vaadin.auth;
 
-import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.login.LoginForm;
 import com.vaadin.flow.component.login.LoginI18n;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -22,7 +22,9 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver, Ha
     public LoginView(LocalizationService localization) {
         this.localization = localization;
         addClassName("login-view");
-        setSizeFull();
+        addClassName("public-view");
+        setWidthFull();
+        setMinHeight("100dvh");
 
         setJustifyContentMode(JustifyContentMode.CENTER);
         setAlignItems(Alignment.CENTER);
@@ -34,7 +36,26 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver, Ha
         login.addForgotPasswordListener(event ->
                 login.getUI().ifPresent(ui -> ui.navigate(PasswordRecoveryRequestView.class)));
 
-        add(new LocalePicker(localization), new H1(i18n("project.name")), login);
+        login.addAttachListener(event -> login.getElement().executeJs("""
+                customElements.whenDefined('vaadin-login-form').then(() => requestAnimationFrame(() => {
+                    const fields = [...this.querySelectorAll('vaadin-text-field, vaadin-password-field')];
+                    const password = this.querySelector('vaadin-password-field');
+                    if (password) password.i18n = {...password.i18n, reveal: $0};
+                    if (this.identityLoginValidationInstalled) return;
+                    this.identityLoginValidationInstalled = true;
+                    this.addEventListener('click', event => {
+                        if (event.composedPath().some(node => node instanceof HTMLElement && node.slot === 'submit')) {
+                            queueMicrotask(() => {
+                                if (this.isConnected) fields.find(field => field.invalid && !field.disabled)?.focus();
+                            });
+                        }
+                    });
+                    fields.forEach(field => field.addEventListener('input', () => queueMicrotask(() => {
+                        if (field.isConnected && field.invalid) field.validate();
+                    })));
+                }));
+                """, i18n("ui.password.reveal")));
+        add(new LocalePicker(localization), new Span(i18n("project.name")), login);
     }
 
     /** Fully localized labels for the login form and its error message. */
@@ -52,6 +73,8 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver, Ha
         var error = config.getErrorMessage();
         error.setTitle(i18n("login.error.title"));
         error.setMessage(i18n("login.error.message"));
+        error.setUsername(i18n("login.error.usernameRequired"));
+        error.setPassword(i18n("login.error.passwordRequired"));
         config.setErrorMessage(error);
 
         return config;
@@ -59,6 +82,7 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver, Ha
 
     @Override
     public void beforeEnter(BeforeEnterEvent beforeEnterEvent) {
+        login.setI18n(loginI18n());
         if (beforeEnterEvent.getLocation().getQueryParameters().getParameters().containsKey("error")) {
             login.setError(true);
         }

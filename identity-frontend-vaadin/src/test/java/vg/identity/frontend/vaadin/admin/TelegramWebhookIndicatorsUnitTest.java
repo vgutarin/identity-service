@@ -7,6 +7,8 @@ import com.vaadin.flow.component.button.Button;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
@@ -71,6 +73,45 @@ class TelegramWebhookIndicatorsUnitTest extends BrowserlessTest {
         assertThat(models.getValue()).containsExactly(reloaded, other);
         assertThat(indicators.isPending()).isFalse();
         assertThat(tasks).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void reconcile_preservesQueuedAndRunningToggles(boolean alreadyRunning) {
+        when(service.setTelegramWebhookEnabled(application.getUniqueId(), 7, true)).thenAnswer(invocation -> {
+            if (alreadyRunning) reconcileWhileUpdating();
+            return status(TelegramWebhookState.YES, 7);
+        });
+        clickIndicator();
+        if (!alreadyRunning) reconcileWhileUpdating();
+
+        runNext();
+
+        assertThat(indicators.indicator(application).getText()).isEqualTo("telegram.webhook.yes");
+        assertThat(indicators.isPending()).isFalse();
+        assertThat(UI.getCurrent().getPollInterval()).isEqualTo(-1);
+        assertThat(tasks).isEmpty();
+    }
+
+    private void reconcileWhileUpdating() {
+        indicators.reconcile(List.of(bot(7)));
+        assertThat(indicators.indicator(application).getText()).isEqualTo("telegram.webhook.updating");
+        assertThat(indicators.isPending()).isTrue();
+        assertThat(UI.getCurrent().getPollInterval()).isEqualTo(1000);
+    }
+
+    @Test
+    void reconcile_cancelsObsoleteInspectionWithoutPublishingItsResult() {
+        clearInvocations(service);
+        indicators.refresh(UI.getCurrent());
+        indicators.reconcile(List.of(application));
+
+        runNext();
+
+        verifyNoInteractions(service);
+        assertThat(indicators.indicator(application).getText()).isEqualTo("telegram.webhook.unknown");
+        assertThat(indicators.isPending()).isFalse();
+        assertThat(UI.getCurrent().getPollInterval()).isEqualTo(-1);
     }
 
     @Test

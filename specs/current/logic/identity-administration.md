@@ -1,99 +1,80 @@
 # Identity administration
 
-## Responsibility and language
-
-Administer users, workspace-scoped applications, and access. A **principal** is a user or application;
-a **workspace** groups applications, roles, and memberships. A **role** bundles permission strings and
-can be assigned to a principal for a resource. An **API key** authenticates one application.
+A workspace groups applications, roles, and memberships. Roles bundle permissions granted to a
+user or application principal. API keys authenticate individual applications.
+[Administration UI](../ui/administration.md).
 
 ## Model and identity
 
-- Users/applications share `identity_principal` identifiers. Public contracts use `UniqueId`.
-  Usernames are trimmed/lower-cased and exclude `:`; application names are absolute URIs, keeping
-  their namespaces disjoint in the shared name index.
-- Users have email/Telegram channels with encrypted identifiers, lookup hashes, and verification state.
-  Personal-data consent belongs to the user.
-- Application-user claims are application-local strings. The API unfolds the `permissions` scope;
-  these values are never Spring authorities and grant no platform permission.
-- Encrypted `IdentityApplicationUserMetadata` stores application-local flags as ordinal values in `f`;
-  `TELEGRAM_PHONE_DISCLOSURE=0`. Malformed stored metadata fails hydration.
+- Users and applications share the `identity_principal` ID space and expose `UniqueId`. Usernames
+  are trimmed, lowercased, and exclude `:`. Application principal names are absolute URIs.
+- Email and Telegram channel identifiers are encrypted, blind-indexed, and carry verification status.
+  Consent belongs to the user.
+- Application claims are scoped strings. The API exposes the `permissions` scope as application data.
+  Platform authorization uses its own grants.
+- Application-user metadata stores encrypted ordinal flags in `f`. `TELEGRAM_PHONE_DISCLOSURE=0`.
+  Invalid metadata fails hydration.
 
 ## Commands and queries
 
-Workspace services manage workspaces, applications, roles, and member channels. `addUser` creates/reuses
-an email channel: known users attach immediately; unknown users remain pending until confirmation
-provisions their account. Unverified email channels receive confirmation actions. `addChannel` attaches
-an existing email or verified Telegram channel; `getUserChannels` exposes pending/verified membership.
-Workspace creation seeds roles from workspace-independent role templates.
-Global system roles are `OWNER` and `VERIFIED_USER`; OWNER grants all platform permissions.
+Workspace creation seeds roles from global role templates. Adding a known user attaches their email
+channel. Unknown users remain pending until confirmation provisions their account. Unverified
+emails receive a confirmation action. An existing email or verified Telegram channel can also be
+attached directly.
 
-Application services manage applications/bots and their API keys. Issuance requires `app.update`, returns
-`<uuid>.<secret>` once, and stores only the secret hash. Authentication checks expiry, revocation, and
-an ACTIVE application using constant-time secret comparison. Authentication returns a principal without
-key material or granted authorities. Later queries expose label, creation/expiry/revocation times, not the key.
-Role/permission/template and user-authority services manage platform access; `AuthorityChecker` evaluates
-resource-scoped grants with workspace inheritance and global OWNER access.
+`AuthorityChecker` evaluates grants by resource with workspace inheritance. OWNER grants all
+platform permissions. The system roles are OWNER and VERIFIED_USER.
 
-[Administration messaging](application-messaging.md#commands-and-queries) owns SEND/READ checks,
-application selection, shared idempotency, and auditing. Its
-[Java contract](../api/identity-application-api.md#administration-messaging-java) also provides paged
-message history. Submission and history are Java service operations; no administration messaging
-REST operation exists.
+API key issuance requires `app.update`, returns `<uuid>.<secret>` once, and retains the secret hash.
+Authentication checks expiry, revocation, and an active application using constant-time secret
+comparison. The returned principal has no key material or granted authorities. Later reads return
+only key metadata. [Application API](../api/identity-application-api.md).
 
 ### Application-user claims
 
-`IdentityApplicationClaimService.grantClaim`/`revokeClaim`/`getUserClaims` require respectively
-`app.claim.create`, `app.claim.delete`, and `app.read` for the selected application. Management is exposed
-through administration, not the application REST API. Scope/claim values are nonblank, trimmed, and
-lower-cased; scope length is at most 64. Lookups return sets grouped by scope.
+Grant, revoke, and read require `app.claim.create`, `app.claim.delete`, and `app.read` respectively.
+Scope and claim are trimmed, lowercased, and nonblank. The normalized scope has at most 64
+characters. Grants are unique per application/user/scope/claim. Scope and claim values are held in
+a workspace-local encrypted, blind-indexed dictionary. Granting claims does not grant membership.
 
-Grants in `identity_application_user_claim` are unique by application/user/scope/claim. Scope and claim
-strings are interned per workspace in an encrypted, blind-indexed dictionary and referenced by ID.
-Membership records authentication history (`lastAuthenticatedAt`) independently of claim grants.
+`findUsersWithClaims` requires `app.read`. It returns distinct user IDs and usernames for users with
+grants in the selected application, sorted case-insensitively by username and then by canonical ID.
+Global `user.read` includes nonmembers. Otherwise the list requires membership in that application.
+Single-user lookup and mutation have their own permission checks. Claims are administered through
+Java services.
 
 ### Telegram bot lifecycle and webhook administration
 
-Bot configuration stores the Telegram ID validated by `getMe` with its encrypted token. Configured bot
-creation/update queues SET in the application transaction; it configures the current bot at execution.
-[Engineering notes](../engineering/engineering-notes.md#telegram-bot-webhooks) own transport and setup.
+Bot configuration stores an encrypted token and the ID validated by `getMe`. Configured bot writes
+enqueue a SET command in their transaction. The worker reads current configuration at execution.
+[Webhook operation](../engineering/engineering-notes.md#telegram-bot-webhooks).
 
 | Operation | Permission | Behavior |
 | --- | --- | --- |
-| `getTelegramWebhookStatus(UniqueId)` | `app.read` | Inspect Telegram's URL: empty → `NO`, exact expected URL → `YES`, other nonempty URL → `YES_BUT_URI_INCORRECT`. |
-| `setTelegramWebhookEnabled(UniqueId, int expectedVersion, boolean enabled)` | `app.update` | Reject stale version before credential access/mutation; set/delete the explicit desired state, then confirm by re-querying. |
+| `getTelegramWebhookStatus` | `app.read` | Empty URL returns `NO`, exact expected URL `YES`, other nonempty URL `YES_BUT_URI_INCORRECT`. |
+| `setTelegramWebhookEnabled` | `app.update` | Reject a stale version before credential access or mutation. Apply the explicit desired state, then re-query Telegram. |
 
-Status includes application version and toggle eligibility, never the remote URL. Missing expected URL
-or invalid Telegram response fails inspection. Toggle eligibility requires webhook configuration and
-update permission. A missing bot ID allows enabling from `NO`; removal requires a positive validated ID.
-URL agreement does not establish secret correctness or delivery health.
+Inspection returns eligibility and application version. A missing expected URL or invalid provider
+response fails inspection. URL agreement does not verify the secret or delivery. Toggle eligibility
+requires webhook configuration and update access. Removing requires a positive validated bot ID.
 
-Enabling without an ID validates `getMe`, saves the ID without changing the token, and commits before
-registration. Backfill increments the version returned to the caller; existing IDs are reused. Lookup/
-persistence failure prevents registration. Registration and confirmation run outside the database
-transaction: failures retain the backfilled ID and cannot undo remote changes. Refresh before an explicit
-retry; there is no automatic retry. Manual deletion retains pending updates and treats `401` as failure.
+Bot edits load metadata, version, and decrypted configuration with `app.read`. Submitting an
+unchanged token still applies the normal version and validation checks.
 
-## Invariants and consistency
+Enabling from `NO` with no bot ID first validates and commits the ID, incrementing the application
+version. Remote registration and confirmation run outside that transaction. A remote failure
+leaves the ID committed and can leave the external state changed. Inspect before retrying explicitly.
+Manual removal preserves pending Telegram updates and treats `401` as a failure.
 
-- Same-bot token rotation skips webhook deletion. Different-bot replacement deletes the previous webhook
-  synchronously before saving; old-token `401` is non-blocking, other failures abort. Missing bot IDs
-  skip cleanup on replacement/deletion. External deletion cannot roll back with database writes.
-- Manual webhook removal changes Telegram only. It does not persist a disable switch or change the
-  application version; bot saves, pending commands, or startup registration may restore the webhook.
-- Telegram binding rejects conflicts with another user. Consent, confirmation, and password rules belong
-  to [Authentication and recovery](authentication-and-recovery.md).
+Same-bot token rotation leaves the webhook in place. Changing bots deletes the old webhook before
+saving. Old-token `401` is non-blocking, other failures abort. Replacement or deletion skips
+cleanup without a stored bot ID. External cleanup cannot roll back with the application write.
+Manual removal leaves database configuration and version unchanged. Bot saves, queued commands, or
+startup registration can restore the webhook.
 
-## Interactions and evidence
+## Related contracts
 
-[Application API](../api/identity-application-api.md) supplies application-scoped metadata and user access.
-
-- [Workspace service](../../../identity-logic/src/main/java/vg/identity/service/IdentityWorkspaceService.java),
-  [application service](../../../identity-logic/src/main/java/vg/identity/service/IdentityApplicationService.java),
-  [user authorities](../../../identity-logic/src/main/java/vg/identity/service/IdentityUserAuthorityService.java).
-- [Application permission tests](../../../identity-logic/src/test/java/vg/identity/service/IdentityApplicationServicePermissionIntegrationTest.java),
-  [API-key permission tests](../../../identity-logic/src/test/java/vg/identity/service/IdentityApiKeyServicePermissionIntegrationTest.java).
-- [Claim management](../../../identity-logic/src/main/java/vg/identity/service/IdentityApplicationClaimService.java),
-  [claim dictionary](../../../identity-logic/src/main/java/vg/identity/entity/IdentityWorkspaceScopeClaimDictionaryEntity.java),
-  [claim integration tests](../../../identity-logic/src/test/java/vg/identity/service/IdentityApplicationClaimGrantIntegrationTest.java).
-- [Webhook lifecycle](../../../identity-logic/src/test/java/vg/identity/service/TelegramWebhookLifecycleIntegrationTest.java)
-  and [administration integration](../../../identity-logic/src/test/java/vg/identity/service/TelegramWebhookAdministrationIntegrationTest.java).
+- [Application messaging authorization](application-messaging.md#commands-and-queries).
+- [Claim listing tests](../../../identity-logic/src/test/java/vg/identity/service/IdentityApplicationClaimUsersIntegrationTest.java).
+- [Webhook lifecycle tests](../../../identity-logic/src/test/java/vg/identity/service/TelegramWebhookLifecycleIntegrationTest.java)
+  and [administration tests](../../../identity-logic/src/test/java/vg/identity/service/TelegramWebhookAdministrationIntegrationTest.java).

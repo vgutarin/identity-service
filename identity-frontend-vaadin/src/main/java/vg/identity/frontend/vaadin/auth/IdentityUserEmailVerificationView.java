@@ -11,17 +11,15 @@ import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
+import java.net.URI;
 import lombok.extern.slf4j.Slf4j;
 import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.ui.CredentialsForm;
 import vg.identity.frontend.vaadin.ui.LocalePicker;
-import vg.identity.frontend.vaadin.ui.Notifications;
 import vg.identity.model.IdentityAction;
 import vg.identity.model.UserProvisioningDetails;
-import vg.identity.service.IdentityActionTokenService;
 import vg.identity.service.IdentityActionTokenProcessorService;
-
-import java.net.URI;
+import vg.identity.service.IdentityActionTokenService;
 
 @Slf4j
 @Route(value = "verify/email/:id?", autoLayout = false)
@@ -52,10 +50,13 @@ public class IdentityUserEmailVerificationView extends VerticalLayout implements
         this.actionTokenProcessorService = actionTokenProcessorService;
         this.localization = localization;
 
-        setSizeFull();
+        addClassName("public-view");
+        setWidthFull();
+        setMinHeight("100dvh");
         setJustifyContentMode(JustifyContentMode.CENTER);
         setAlignItems(Alignment.CENTER);
 
+        result.getElement().setAttribute("role", "status");
         add(new LocalePicker(localization), new H1(i18n("email.verification.title")), result);
     }
 
@@ -116,11 +117,11 @@ public class IdentityUserEmailVerificationView extends VerticalLayout implements
             }
 
             removeProvisioningForm();
-            result.setText(i18n("email.verification.success"));
-            showBindTelegramSuggestion(confirmEmailResult.bindTelegramUrl());
+            showSuccess(confirmEmailResult.bindTelegramUrl());
         } catch (RuntimeException e) {
-            log.error("Error provisioning user during email verification: ", e);
-            Notifications.error(localization.i18n(e));
+            log.error("Error provisioning user during email verification: {}", e.getClass().getSimpleName());
+            result.setText(localization.i18n(e));
+            result.getElement().setAttribute("role", "alert");
             provisioningForm.resetSubmit();
         }
     }
@@ -144,7 +145,7 @@ public class IdentityUserEmailVerificationView extends VerticalLayout implements
 
         var consent = new Checkbox(i18n("personal.data.processing.consent.checkbox"));
         consent.addValueChangeListener(event -> {
-            if (!event.getValue()) {
+            if (!event.isFromClient() || !Boolean.TRUE.equals(event.getValue())) {
                 return;
             }
 
@@ -165,12 +166,19 @@ public class IdentityUserEmailVerificationView extends VerticalLayout implements
 
         var confirmEmailResult = actionTokenProcessorService.confirmEmail(actionKey);
         if (confirmEmailResult.success()) {
-            result.setText(i18n("email.verification.success"));
-            showBindTelegramSuggestion(confirmEmailResult.bindTelegramUrl());
+            showSuccess(confirmEmailResult.bindTelegramUrl());
             return;
         }
 
         result.setText(i18n("email.verification.link.invalidOrExpired"));
+    }
+
+    private void showSuccess(URI bindTelegramUrl) {
+        result.setText(i18n("email.verification.success"));
+        result.getElement().setAttribute("role", "status");
+        result.getElement().setAttribute("tabindex", "-1");
+        showBindTelegramSuggestion(bindTelegramUrl);
+        result.getElement().callJsFunction("focus");
     }
 
     private void showBindTelegramSuggestion(URI bindTelegramUrl) {

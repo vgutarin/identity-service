@@ -8,12 +8,14 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.server.VaadinServletRequest;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
 import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.ui.LocalePicker;
+import vg.identity.frontend.vaadin.ui.UiActions;
 import vg.identity.service.IdentityActionTokenService;
 
 /**
@@ -39,15 +41,21 @@ public class PasswordRecoveryRequestView extends VerticalLayout implements HasDy
         this.actionTokenService = actionTokenService;
         this.localization = localization;
 
-        setSizeFull();
+        addClassName("public-view");
+        setWidthFull();
+        setMinHeight("100dvh");
         setJustifyContentMode(JustifyContentMode.CENTER);
         setAlignItems(Alignment.CENTER);
 
         message.setText(i18n("password.recovery.prompt"));
         add(new LocalePicker(localization), new H1(i18n("password.recovery.title")), message);
+        var back = new RouterLink(i18n("Login"), LoginView.class);
+        UiActions.parentLabel(back, i18n("Login"));
+        add(back);
 
         var email = new EmailField(i18n("password.recovery.email.label"));
         email.setWidthFull();
+        email.setErrorMessage(i18n("password.recovery.email.invalid"));
 
         var submit = new Button(i18n("password.recovery.submit"));
         submit.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
@@ -68,7 +76,7 @@ public class PasswordRecoveryRequestView extends VerticalLayout implements HasDy
                 actionTokenService.requestPasswordReset(email.trim(), clientKey());
             } catch (RuntimeException e) {
                 // Never surface a failure that could reveal account state; log without the address.
-                log.warn("Password reset request could not be processed", e);
+                log.warn("Password reset request could not be processed: {}", e.getClass().getSimpleName());
             }
         }
         // Swap only the input area for the confirmation; keep the language selector and title in place.
@@ -77,6 +85,9 @@ public class PasswordRecoveryRequestView extends VerticalLayout implements HasDy
             inputs = null;
         }
         message.setText(i18n("password.recovery.confirmation"));
+        message.getElement().setAttribute("role", "status");
+        message.getElement().setAttribute("tabindex", "-1");
+        message.getElement().callJsFunction("focus");
     }
 
     /**

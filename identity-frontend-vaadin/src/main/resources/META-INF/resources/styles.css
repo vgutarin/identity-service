@@ -6,6 +6,9 @@ html {
   --aura-contrast-level: 2;
   --aura-font-family: var(--aura-font-family-system);
   --aura-surface-level: 0;
+  --ui-control-border-color: color-mix(in srgb, var(--vaadin-text-color) 55%, var(--aura-background-color));
+  --vaadin-input-field-border-color: var(--ui-control-border-color);
+  --vaadin-checkbox-border-color: var(--ui-control-border-color);
 }
 
 body {
@@ -18,6 +21,7 @@ body {
   border-bottom: 1px solid var(--vaadin-border-color-secondary);
   box-sizing: border-box;
   gap: var(--vaadin-gap-m);
+  flex-wrap: wrap;
   min-height: var(--vaadin-size-xl);
   padding: var(--vaadin-padding-s) var(--vaadin-padding-m);
 }
@@ -28,6 +32,7 @@ body {
   font-weight: var(--aura-font-weight-semibold);
   line-height: var(--aura-line-height-m);
   margin: 0;
+  flex-basis: 12rem;
   /* Let the title shrink and truncate instead of pushing the rest of the
      header off-screen on narrow viewports. */
   min-width: 0;
@@ -38,16 +43,41 @@ body {
 
 .locale-picker {
   width: 10rem;
+  max-width: 100%;
+  flex-shrink: 0;
 }
+
+.header-preferences { gap: var(--vaadin-gap-s); flex-shrink: 0; }
+.locale-picker-compact { width: 5rem; }
+.theme-picker { flex-shrink: 0; }
 
 .user-actions {
   gap: var(--vaadin-gap-s);
+  max-width: 100%;
+  min-width: 0;
+  flex-shrink: 0;
   white-space: nowrap;
+}
+
+.user-actions > vaadin-button {
+  flex-shrink: 0;
 }
 
 .logged-user {
   color: var(--vaadin-text-color-secondary);
   font-size: var(--aura-font-size-s);
+  font-weight: var(--aura-font-weight-medium);
+  max-inline-size: 24ch;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.entity-title {
+  margin: 0;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .drawer-content {
@@ -62,7 +92,7 @@ body {
   padding: var(--vaadin-padding-m);
 }
 
-.drawer-logo h1 {
+.drawer-logo span {
   color: var(--aura-accent-text-color);
   font-size: var(--aura-font-size-l);
   font-weight: var(--aura-font-weight-semibold);
@@ -70,17 +100,26 @@ body {
   margin: 0;
 }
 
-vaadin-button.navigation-back-button {
+.navigation-back-button {
   --vaadin-button-font-size: var(--aura-font-size-l);
   justify-content: flex-start;
 }
 
-vaadin-grid.clickable-workspaces-grid {
-  --vaadin-grid-row-hover-background-color: var(--vaadin-background-container-strong);
+vaadin-grid.navigation-grid::part(navigation-row) {
+  cursor: pointer;
+  --vaadin-grid-cell-background-color: var(--navigation-row-hover-background, transparent);
 }
 
-vaadin-grid.clickable-workspaces-grid::part(body-cell) {
-  cursor: pointer;
+vaadin-grid.navigation-grid::part(row):hover {
+  --navigation-row-hover-background: var(--vaadin-background-container-strong);
+}
+
+vaadin-grid::part(wrap-cell) { white-space: normal; overflow-wrap: anywhere; }
+
+/* Unsorted headers are enabled controls, so their arrows need an active text color. */
+vaadin-grid-sorter:not([direction])::part(indicators) { color: var(--vaadin-text-color-secondary); }
+@media (any-hover: hover) {
+  vaadin-grid-sorter:not([direction]):hover::part(indicators) { color: var(--vaadin-text-color); }
 }
 
 .login-view {
@@ -107,9 +146,8 @@ vaadin-grid.clickable-workspaces-grid::part(body-cell) {
   max-width: 100%;
 }
 
-/* Keep the app header usable on phones: the header row does not wrap, so on
-   narrow screens hide the long "Welcome <email>" label, shrink the language
-   selector and tighten spacing so the title and logout action still fit. */
+/* Keep the app header usable on phones: hide the long welcome label and
+   tighten spacing. The wrapping header retains a readable language selector. */
 @media (max-width: 600px) {
   .main-header {
     gap: var(--vaadin-gap-s);
@@ -120,7 +158,71 @@ vaadin-grid.clickable-workspaces-grid::part(body-cell) {
     display: none;
   }
 
-  .locale-picker {
-    width: 6.5rem;
-  }
+}
+
+.action-toolbar { flex-wrap: wrap; gap: var(--vaadin-gap-s); flex-shrink: 0; max-width: 100%; }
+.wrapping-tabs { flex-shrink: 0; --vaadin-focus-ring-color: var(--aura-accent-text-color); }
+.wrapping-tabs::part(tabs) { flex-wrap: wrap; height: auto; overflow: visible; }
+.wrapping-tabs vaadin-tab { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
+.collection-paging > span { flex: 1 1 12rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.collection-paging > vaadin-button { flex-shrink: 0; }
+/* Keep localized date/time values readable when the compound field is narrow. */
+vaadin-date-time-picker::part(input-fields) { flex-wrap: wrap; }
+vaadin-month-calendar {
+  --vaadin-date-picker-date-selected-background: var(--aura-accent-text-color);
+  --vaadin-date-picker-date-selected-color: var(--aura-background-color);
+}
+/* Aura 25.2 supplies explicit selected text/hover colors; retain the supported property pair there too. */
+vaadin-month-calendar::part(date selected) { color: var(--vaadin-date-picker-date-selected-color); }
+vaadin-month-calendar::part(date selected):hover::after {
+  background: var(--vaadin-date-picker-date-selected-background);
+}
+.entity-metadata > span { max-width: 100%; overflow-wrap: anywhere; }
+.dialog-recipient { display: block; max-inline-size: 100%; overflow-wrap: anywhere; }
+.picker-feedback { display: block; max-inline-size: 100%; overflow-wrap: anywhere; }
+/* Disabled webhook controls still carry status information that must remain readable. */
+vaadin-button[data-webhook-application][disabled] {
+  opacity: 1;
+  color: var(--vaadin-text-color-secondary);
+}
+/* Keep full picker labels readable, including unbroken names and identifiers. */
+vaadin-combo-box-item::part(content) { min-inline-size: 0; overflow-wrap: anywhere; }
+vaadin-dialog .action-toolbar { margin-block: var(--vaadin-gap-s); }
+.navigation-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vaadin-gap-s);
+  min-width: 0;
+  margin-inline-end: auto;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.navigation-back-button vaadin-icon { flex-shrink: 0; }
+.ui-feedback { color: var(--aura-red-text); background: var(--aura-background-color); padding: var(--vaadin-padding-m); border-inline-start: 3px solid currentColor; overflow-wrap: anywhere; }
+.public-view { box-sizing: border-box; padding: var(--vaadin-padding-l); gap: var(--vaadin-gap-l); background: var(--aura-background-color); }
+.public-view > h1 { margin: 0; font-size: var(--aura-font-size-xl); }
+.public-view > vaadin-vertical-layout, .public-form { width: min(100%, 360px); max-width: 360px; }
+.public-view > span { max-width: 40rem; overflow-wrap: anywhere; }
+.public-view > .navigation-back-button { width: min(100%, 360px); margin-inline-end: 0; }
+vaadin-dialog::part(overlay), vaadin-confirm-dialog::part(overlay) {
+  /* Keep Aura's single focus ring readable over translucent, tinted surfaces. */
+  --vaadin-focus-ring-color: var(--aura-accent-text-color);
+  max-height: 92dvh;
+  max-width: 92vw;
+}
+vaadin-select::part(overlay), vaadin-context-menu::part(overlay) {
+  --vaadin-focus-ring-color: var(--aura-accent-text-color);
+}
+vaadin-confirm-dialog::part(message) { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
+/* Preserve the target line in the generated message without exposing overlay template whitespace. */
+vaadin-confirm-dialog > div:not([slot]) { white-space: pre-line; }
+/* Aura owns focus on Vaadin controls, including their light-DOM inputs. */
+:where(a[href], button, .view-title, h1[tabindex], h2[tabindex]):focus-visible {
+  outline: 2px solid var(--aura-accent-color);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .action-toolbar { align-items: stretch; }
+  .navigation-back-button { flex-basis: 100%; }
+  .public-view { padding: var(--vaadin-padding-m); }
 }

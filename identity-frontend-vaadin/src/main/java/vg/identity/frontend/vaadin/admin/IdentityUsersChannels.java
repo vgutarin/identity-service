@@ -15,7 +15,7 @@ import vg.identity.frontend.vaadin.service.LocalizationService;
 public class IdentityUsersChannels extends VerticalLayout {
     public IdentityUsersChannels(LocalizationService localization) {
         add(
-                new Span(localization.i18n("TODO identity user channels"))
+                new Span(localization.i18n("userChannels.placeholder"))
         );
     }
 }

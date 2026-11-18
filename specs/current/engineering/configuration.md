@@ -1,27 +1,7 @@
 # Configuration reference
 
-This is the authoritative reference for configuration properties contributed by Identity modules. Properties use
-[Spring Boot external configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html), so
-they can be supplied as application properties, YAML, environment variables, or command-line arguments.
-
-Do not put secret values in source-controlled configuration. Use the deployment's secret source for encryption keys,
-webhook secrets, and REST-client API keys.
-
-This reference intentionally excludes infrastructure properties owned by Spring Boot or its dependencies, such as
-`spring.datasource.*`, `spring.mail.*`, and `spring.liquibase.*`.
-
-## Implementation and verification
-
-- Core and action-token properties are bound by
-  [`EncryptionProperties`](../../../identity-logic/src/main/java/vg/identity/EncryptionProperties.java),
-  [`EmailProperties`](../../../identity-logic/src/main/java/vg/identity/EmailProperties.java), and
-  [`IdentityActionTokenProperties`](../../../identity-logic/src/main/java/vg/identity/IdentityActionTokenProperties.java).
-- Telegram validation and request serialization are covered by
-  [`TelegramWebhookSecretServiceTest`](../../../identity-logic/src/test/java/vg/identity/service/TelegramWebhookSecretServiceTest.java)
-  and [`TelegramApiClientTest`](../../../identity-logic/src/test/java/vg/identity/service/TelegramApiClientTest.java).
-- REST server and typed REST-client binding are covered by
-  [`IdentityRestApiPropertiesBindingTest`](../../../identity-rest-server/src/test/java/vg/identity/rest/server/IdentityRestApiPropertiesBindingTest.java)
-  and [`IdentityRestClientAutoConfigTest`](../../../identity-rest-client/src/test/java/vg/identity/rest/IdentityRestClientAutoConfigTest.java).
+Identity properties use [Spring Boot external configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html).
+Supply secrets through the deployment's secret source.
 
 ## Core services
 
@@ -31,7 +11,7 @@ This reference intentionally excludes infrastructure properties owned by Spring 
 | `identity.encryption.current-key-id` | none | Required integer `0..255`; must name an entry in `identity.encryption.keys` | Selects the key used for new encryption. |
 | `identity.encryption.keys.<id>` | none | Required nonempty keyring; each entry is a Base64-encoded 32-byte AES key, with `<id>` in `0..255` | Decrypts existing values and supplies the active encryption key. Retain old entries while their ciphertext remains. |
 | `identity.email.from` | none | Required valid, nonblank email address | Sender address for Identity email. |
-| `identity.service.public-url` | empty | Absolute public origin when absolute browser action links or Telegram webhooks are needed | Base URL used by the Vaadin action-link builder and Telegram webhook registration. |
+| `identity.service.public-url` | empty | Absolute public base URL including any servlet prefix | Used for absolute browser action links and Telegram webhooks. |
 | `identity.command.worker.fixed-delay-ms` | `5000` | Spring scheduled fixed-delay value in milliseconds | Delay between command-worker polls. |
 
 ## Action tokens
@@ -64,6 +44,9 @@ fail instead of silently skipping work. Queued commands use the configuration cu
 [Telegram bot webhooks](engineering-notes.md#telegram-bot-webhooks) for the webhook route and rotation procedure.
 
 ## REST API server
+
+Vaadin defaults to disabled. The standalone REST app enables it. The effective mode is logged at
+startup and invalid values fail startup. Disabling REST leaves browser routes available.
 
 | Property | Default | Requirements | Effect |
 | --- | --- | --- | --- |

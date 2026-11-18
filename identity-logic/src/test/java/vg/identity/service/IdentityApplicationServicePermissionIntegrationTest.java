@@ -27,6 +27,24 @@ class IdentityApplicationServicePermissionIntegrationTest extends BaseIntegratio
     IdentityApplicationService service;
 
     @Test
+    @WithMockUser(username = USERNAME, roles = "USER")
+    void getById_withReadPermission_returnsCurrentMetadataAndDecryptedPayload() {
+        var user = createIdentityUser(USERNAME);
+        var workspace = createWorkspace();
+        var payload = "{\"token\":\"stored-test-token\",\"telegramBotId\":123}";
+        var application = createApplication(workspace, payload);
+        grantWorkspacePermission(user, workspace, Permission.App.READ);
+
+        var current = service.getById(new UniqueId(application.getUniqueId()));
+
+        assertThat(current.getPayload()).isEqualTo(payload);
+        assertThat(current.getVersion()).isEqualTo(application.getVersion());
+        assertThat(current.getName()).isEqualTo(principalRepository.findById(application.getUniqueId())
+                .orElseThrow().getDisplayName());
+        assertThat(commandRepository.count()).isZero();
+    }
+
+    @Test
     void publicMethods_areSecuredWithExpectedPreAuthorizeExpressions() {
         var expectedExpressions = Map.of(
                 "createTelegramBotApplication(UniqueId, String, TelegramBot)", "@authorityChecker.hasAuthority(#workspaceUniqueId, '" + Permission.App.CREATE + "')",

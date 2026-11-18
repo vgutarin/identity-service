@@ -23,11 +23,10 @@
   implementing changes to behaviour, contracts, configuration, or data flow that require spec updates.
   Apply its verification checklist before marking that work complete.
 - Current-state behaviour lives in `specs/current/ui/`, `specs/current/logic/`, and `specs/current/api/`;
-  `specs/current/engineering/` documents operational and technical mechanisms. Read the relevant contracts
-  before changing behaviour in that area. A feature directory under `specs/NNN-*/`
-  is primarily a decision record capturing the system as of that feature; it may be updated when genuinely needed, but
-  there is no obligation to review the `specs/NNN-*/` directories, or reconcile them with later changes, just to apply a
-  change.
+  `specs/current/ui/ui-consistency.md` defines the required shared UI standard rather than claiming
+  universal screen compliance. `specs/current/engineering/` documents operational and technical mechanisms.
+  Read the relevant contracts before changing behaviour in that area. Keep architectural history in
+  `specs/current/decisions/` and remove temporary feature plans and checklists when their work closes.
 - Before your first build or test run in a session, read `specs/current/engineering/engineering-notes.md`: build,
   test and deployment facts that are not derivable from the code and have each cost debugging time.
   `specs/current/open-decisions.md` lists work that is neither finished nor abandoned.
@@ -70,6 +69,10 @@
 
 - The `identity-frontend-vaadin` module uses Vaadin `25.2.2`; use Vaadin MCP/docs for version `25.2` when checking Vaadin
   guidance.
+- For designing, implementing, or reviewing any UI, read the project-local
+  [ui-consistency skill](.agents/skills/ui-consistency/SKILL.md) and its relevant mode reference.
+  Apply the [shared UI standard](specs/current/ui/ui-consistency.md) with the affected domain contracts;
+  distinguish required rules from verified implementation. Keep UI work scoped to the user's task.
 
 ## Testing & verification
 

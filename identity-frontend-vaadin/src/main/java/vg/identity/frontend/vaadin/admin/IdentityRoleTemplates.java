@@ -3,8 +3,8 @@ package vg.identity.frontend.vaadin.admin;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -17,19 +17,23 @@ import com.vaadin.flow.data.binder.ValidationException;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.List;
 import vg.identity.frontend.vaadin.MainView;
 import vg.identity.frontend.vaadin.Role;
 import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.ui.Dialogs;
 import vg.identity.frontend.vaadin.ui.Notifications;
+import vg.identity.frontend.vaadin.ui.TreeExpansion;
+import vg.identity.frontend.vaadin.ui.UiActions;
+import vg.identity.frontend.vaadin.ui.UiFeedback;
 import vg.identity.model.IdentityPermission;
 import vg.identity.model.IdentityRoleTemplate;
+import vg.identity.model.access.Permission;
+import vg.identity.service.AuthorityChecker;
 import vg.identity.service.IdentityPermissionService;
 import vg.identity.service.IdentityRoleTemplateService;
-
-import java.time.Instant;
-import java.util.HashSet;
-import java.util.List;
 
 @PageTitle("Role templates")
 @Route(value = "admin/role-templates", layout = MainView.class)
@@ -39,16 +43,21 @@ public class IdentityRoleTemplates extends VerticalLayout {
     private final transient IdentityRoleTemplateService roleTemplateService;
     private final transient IdentityPermissionService permissionService;
     private final LocalizationService localization;
+    private final UiFeedback feedback = new UiFeedback();
+    private final AuthorityChecker authorityChecker;
     private final TreeGrid<RoleTemplateTreeItem> grid = new TreeGrid<>();
+    private final TreeExpansion<RoleTemplateTreeItem> expansion = new TreeExpansion<>(grid, item -> item.templateId() + "/" + item.permissionName());
 
     public IdentityRoleTemplates(
             IdentityRoleTemplateService roleTemplateService,
             IdentityPermissionService permissionService,
-            LocalizationService localization
+            LocalizationService localization,
+            AuthorityChecker authorityChecker
     ) {
         this.roleTemplateService = roleTemplateService;
         this.permissionService = permissionService;
         this.localization = localization;
+        this.authorityChecker = authorityChecker;
 
         setSizeFull();
         setPadding(true);
@@ -56,21 +65,23 @@ public class IdentityRoleTemplates extends VerticalLayout {
 
         configureGrid();
 
-        var create = new Button(localization.i18n("Create"), VaadinIcon.PLUS.create());
+        var create = new Button(localization.i18n("Create role template"), VaadinIcon.PLUS.create());
         create.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        create.addClickListener(event -> openForm(new IdentityRoleTemplate()));
+        create.setVisible(authorityChecker.hasAuthority(Permission.Role.CREATE));
+        create.addClickListener(event -> openForm(IdentityRoleTemplate.builder().build()));
 
-        var toolbar = new HorizontalLayout(create);
+        var toolbar = UiActions.toolbar(UiActions.refresh(localization, this::refreshGrid), create);
         toolbar.setWidthFull();
         toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
 
-        add(toolbar, grid);
+        add(toolbar, feedback, grid);
         expand(grid);
 
         refreshGrid();
     }
 
     private void configureGrid() {
+        localization.configureGrid(grid);
         grid.setSizeFull();
         grid.setEmptyStateText(localization.i18n("No role templates found"));
 
@@ -79,9 +90,11 @@ public class IdentityRoleTemplates extends VerticalLayout {
                 .setSortable(true)
                 .setAutoWidth(true);
         grid.addColumn(RoleTemplateTreeItem::description)
+                .setKey("description")
                 .setHeader(localization.i18n("Description"))
                 .setSortable(true)
-                .setAutoWidth(true);
+                .setWidth("16rem")
+                .setPartNameGenerator(item -> "wrap-cell");
         grid.addComponentColumn(this::permissionCheckbox)
                 .setHeader(localization.i18n("Granted"))
                 .setAutoWidth(true)
@@ -89,18 +102,17 @@ public class IdentityRoleTemplates extends VerticalLayout {
         grid.addColumn(item -> format(item.createdAt()))
                 .setHeader(localization.i18n("Created"))
                 .setSortable(true)
-                .setAutoWidth(true);
+                .setAutoWidth(true).setFlexGrow(0);
         grid.addColumn(item -> format(item.updatedAt()))
                 .setHeader(localization.i18n("Updated"))
                 .setSortable(true)
-                .setAutoWidth(true);
+                .setAutoWidth(true).setFlexGrow(0);
         grid.addComponentColumn(this::actions)
+                .setKey("actions")
                 .setHeader(localization.i18n("Actions"))
                 .setAutoWidth(true)
                 .setFlexGrow(0);
-        grid.addSelectionListener(event -> event.getFirstSelectedItem()
-                .filter(RoleTemplateTreeItem::root)
-                .ifPresent(grid::expand));
+        grid.setSelectionMode(Grid.SelectionMode.NONE);
     }
 
     private Component permissionCheckbox(RoleTemplateTreeItem item) {
@@ -108,21 +120,15 @@ public class IdentityRoleTemplates extends VerticalLayout {
             return new HorizontalLayout();
         }
 
-        var checkbox = new Checkbox(item.granted());
-        checkbox.addValueChangeListener(event -> {
-            try {
-                var updated = event.getValue()
-                        ? roleTemplateService.addPermission(item.templateId(), item.permissionName())
-                        : roleTemplateService.removePermission(item.templateId(), item.permissionName());
-                item.updateTemplate(updated);
-                item.setGranted(event.getValue());
-                Notifications.success(localization.i18n("Role template saved"));
-            } catch (Exception e) {
-                checkbox.setValue(item.granted());
-                Notifications.error(localization.i18n(e));
-            }
-        });
-        return checkbox;
+        return UiActions.permissionCheckbox(item.granted(), item.permissionName(),
+                () -> authorityChecker.hasAuthority(Permission.Role.UPDATE),
+                granted -> {
+                    var updated = granted ? roleTemplateService.addPermission(item.templateId(), item.permissionName())
+                            : roleTemplateService.removePermission(item.templateId(), item.permissionName());
+                    item.updateTemplate(updated);
+                    item.setGranted(granted);
+                }, () -> { feedback.clear(); Notifications.success(localization.i18n("Role template saved")); },
+                exception -> feedback.error(localization.i18n("ui.error")));
     }
 
     private HorizontalLayout actions(RoleTemplateTreeItem item) {
@@ -138,6 +144,8 @@ public class IdentityRoleTemplates extends VerticalLayout {
         var delete = new Button(localization.i18n("Delete"), VaadinIcon.TRASH.create());
         delete.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
         delete.addClickListener(event -> confirmDelete(template));
+        edit.setVisible(authorityChecker.hasAuthority(Permission.Role.UPDATE));
+        delete.setVisible(authorityChecker.hasAuthority(Permission.Role.DELETE));
 
         var actions = new HorizontalLayout(edit, delete);
         actions.setPadding(false);
@@ -150,12 +158,14 @@ public class IdentityRoleTemplates extends VerticalLayout {
         var formTemplate = editing ? copy(template) : template;
 
         var dialog = Dialogs.form(localization.i18n(editing ? "Edit role template" : "Create role template"));
+        Dialogs.configure(dialog, localization);
 
         var binder = new Binder<>(IdentityRoleTemplate.class);
+        Dialogs.trackValidation(dialog, binder);
         var name = new TextField(localization.i18n("Name"));
         name.setWidthFull();
         name.setRequiredIndicatorVisible(true);
-        name.setEnabled(!editing);
+        name.setReadOnly(editing);
 
         var description = new TextArea(localization.i18n("Description"));
         description.setWidthFull();
@@ -167,13 +177,14 @@ public class IdentityRoleTemplates extends VerticalLayout {
         binder.forField(description)
                 .bind(IdentityRoleTemplate::getDescription, IdentityRoleTemplate::setDescription);
         binder.readBean(formTemplate);
+        name.setRequiredIndicatorVisible(!editing);
 
         var form = Dialogs.singleColumnForm(name, description);
 
         var save = new Button(localization.i18n("Save"), event -> save(dialog, binder, formTemplate));
         save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
-        var cancel = new Button(localization.i18n("Cancel"), event -> dialog.close());
+        var cancel = new Button(localization.i18n("Cancel"), event -> Dialogs.cancel(dialog));
 
         dialog.add(new VerticalLayout(form));
         dialog.getFooter().add(Dialogs.footer(cancel, save));
@@ -197,17 +208,18 @@ public class IdentityRoleTemplates extends VerticalLayout {
             refreshGrid();
             Notifications.success(localization.i18n("Role template saved"));
         } catch (ValidationException ignored) {
-            Notifications.error(localization.i18n("Fix validation errors"));
+            Dialogs.validationError(dialog, localization.i18n("Fix validation errors"));
         } catch (Exception e) {
-            Notifications.error(localization.i18n(e));
+            Dialogs.error(dialog, localization.i18n(e));
         }
     }
 
     private void confirmDelete(IdentityRoleTemplate template) {
-        Dialogs.confirmDelete(
+        Dialogs.confirmAction(
                 localization,
                 "Delete role template",
                 "Delete role template confirmation",
+                "Delete", template.getName(),
                 () -> delete(template)
         );
     }
@@ -218,19 +230,30 @@ public class IdentityRoleTemplates extends VerticalLayout {
             refreshGrid();
             Notifications.success(localization.i18n("Role template deleted"));
         } catch (Exception e) {
-            Notifications.error(localization.i18n(e));
+            feedback.error(localization.i18n(e));
         }
     }
 
     private void refreshGrid() {
-        var permissions = permissionService.getAll().stream()
-                .map(IdentityPermission::getName)
-                .sorted()
-                .toList();
-        var roots = roleTemplateService.getAll().stream()
-                .map(RoleTemplateTreeItem::root)
-                .toList();
-        grid.setItems(roots, item -> item.root() ? permissionItems(item.template(), permissions) : List.of());
+        feedback.clear();
+        grid.getColumnByKey("actions").setVisible(authorityChecker.hasAuthority(Permission.Role.UPDATE)
+                || authorityChecker.hasAuthority(Permission.Role.DELETE));
+        try {
+            var permissions = permissionService.getAll().stream()
+                    .map(IdentityPermission::getName)
+                    .sorted()
+                    .toList();
+            var roots = roleTemplateService.getAll().stream()
+                    .map(RoleTemplateTreeItem::root)
+                    .toList();
+            grid.setItems(roots, item -> item.root() ? permissionItems(item.template(), permissions) : List.of());
+            expansion.restore(roots, item -> item.root() ? permissionItems(item.template(), permissions) : List.of());
+            grid.setVisible(true);
+        } catch (RuntimeException exception) {
+            grid.setItems(List.of(), item -> List.of());
+            grid.setVisible(false);
+            feedback.error(localization.i18n("ui.error"));
+        }
     }
 
     private List<RoleTemplateTreeItem> permissionItems(IdentityRoleTemplate template, List<String> permissions) {

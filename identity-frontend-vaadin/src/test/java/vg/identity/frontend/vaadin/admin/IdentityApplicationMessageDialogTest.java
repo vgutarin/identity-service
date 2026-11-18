@@ -2,10 +2,14 @@ package vg.identity.frontend.vaadin.admin;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
+import com.vaadin.flow.component.ComponentUtil;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.textfield.TextArea;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,15 +19,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import vg.identity.frontend.vaadin.service.LocalizationService;
+import vg.identity.frontend.vaadin.ui.UiFeedback;
 import vg.identity.model.IdentityApplicationMessageRequest;
 import vg.identity.model.IdentityApplicationUser;
 import vg.identity.model.IdentityMessageDeliveryUnavailableException;
 import vg.identity.model.IdentityMessageSubmission;
 import vg.identity.service.IdentityApplicationMessageService;
 import vg.unique.id.model.UniqueId;
-
-import java.util.ArrayList;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
@@ -50,6 +52,9 @@ class IdentityApplicationMessageDialogTest extends BrowserlessTest {
         var dialog = find(Dialog.class).single();
 
         test(button("cancel")).click();
+        var confirmation = find(ConfirmDialog.class).single();
+        assertThat(find(Dialog.class).single().isOpened()).isTrue();
+        ComponentUtil.fireEvent(confirmation, new ConfirmDialog.ConfirmEvent(confirmation, true));
 
         assertThat(dialog.isOpened()).isFalse();
         verifyNoInteractions(messages);
@@ -59,11 +64,36 @@ class IdentityApplicationMessageDialogTest extends BrowserlessTest {
     @ValueSource(strings = {"", " \n\t", "too-long"})
     void send_whenTextIsInvalid_showsValidationWithoutSubmitting(String value) {
         field().setValue(value.equals("too-long") ? "x".repeat(4097) : value);
-
-        test(button("submit")).click();
+        var ui = UI.getCurrent();
+        ui.getInternals().getStateTree().runExecutionsBeforeClientResponse();
+        ui.getInternals().dumpPendingJavaScriptInvocations();
+        button("submit").click();
+        ui.getInternals().getStateTree().runExecutionsBeforeClientResponse();
+        var invocations = ui.getInternals().dumpPendingJavaScriptInvocations();
 
         assertThat(field().isInvalid()).isTrue();
         assertThat(field().getErrorMessage()).isEqualTo(label("validation"));
+        assertThat(find(Dialog.class).single().isOpened()).isTrue();
+        assertThat(button("submit").isEnabled()).isTrue();
+        assertThat(invocations).anySatisfy(invocation -> {
+            assertThat(invocation.getInvocation().getExpression()).contains("focus");
+            assertThat(invocation.getInvocation().getParameters()).contains(field().getElement());
+        });
+        verifyNoInteractions(messages);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"literal-text", "unicode-limit"})
+    void correctingInvalidText_clearsItsErrorWithoutSubmittingOrChangingTheContent(String value) {
+        test(button("submit")).click();
+        field().setValue(" \n\t");
+        assertThat(field().isInvalid()).isTrue();
+        var content = value.equals("unicode-limit") ? "😀".repeat(4096) : "  <b>Hello</b> {BOT_URI}\n";
+
+        field().setValue(content);
+
+        assertThat(field().isInvalid()).isFalse();
+        assertThat(field().getValue()).isEqualTo(content);
         assertThat(find(Dialog.class).single().isOpened()).isTrue();
         assertThat(button("submit").isEnabled()).isTrue();
         verifyNoInteractions(messages);
@@ -98,12 +128,23 @@ class IdentityApplicationMessageDialogTest extends BrowserlessTest {
         when(messages.submitMessage(eq(APP), eq(USER), any())).thenThrow(exception);
         field().setValue("Keep this text");
 
-        test(button("submit")).click();
+        var ui = UI.getCurrent();
+        ui.getInternals().getStateTree().runExecutionsBeforeClientResponse();
+        ui.getInternals().dumpPendingJavaScriptInvocations();
+        button("submit").click();
+        ui.getInternals().getStateTree().runExecutionsBeforeClientResponse();
+        var invocations = ui.getInternals().dumpPendingJavaScriptInvocations();
 
         assertThat(field().getValue()).isEqualTo("Keep this text");
         assertThat(errorText()).isEqualTo(label(failure)).doesNotContain("private-token-and-text");
         assertThat(find(Dialog.class).single().isOpened()).isTrue();
         assertThat(button("submit").isEnabled()).isTrue();
+        var feedback = find(UiFeedback.class).single();
+        assertThat(invocations).anySatisfy(invocation -> {
+            assertThat(invocation.getInvocation().getExpression()).contains("scrollIntoView");
+            assertThat(invocation.getInvocation().getParameters()).contains(feedback.getElement());
+        });
+        assertThat(invocations).noneMatch(invocation -> invocation.getInvocation().getExpression().contains("focus"));
     }
 
     @Test
@@ -162,9 +203,7 @@ class IdentityApplicationMessageDialogTest extends BrowserlessTest {
     }
 
     private String errorText() {
-        return find(Span.class).all().stream()
-                .filter(span -> "alert".equals(span.getElement().getAttribute("role")))
-                .map(Span::getText).findFirst().orElseThrow();
+        return find(UiFeedback.class).single().getText();
     }
 
     private String label(String key) {

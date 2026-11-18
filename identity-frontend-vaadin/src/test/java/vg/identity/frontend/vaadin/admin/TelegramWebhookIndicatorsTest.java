@@ -1,35 +1,41 @@
 package vg.identity.frontend.vaadin.admin;
 
 import com.vaadin.browserless.SpringBrowserlessTest;
+import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import vg.identity.frontend.vaadin.service.LocalizationService;
-import vg.identity.frontend.vaadin.service.TelegramWebhookUiTasks;
-import vg.identity.model.IdentityApplication;
-import vg.identity.model.IdentityWorkspace;
-import vg.identity.model.application.TelegramBot;
-import vg.identity.model.application.TelegramWebhookState;
-import vg.identity.model.application.TelegramWebhookStatus;
-import vg.identity.service.IdentityApiKeyService;
-import vg.identity.service.IdentityApplicationService;
-import vg.unique.id.model.UniqueId;
-
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Locale;
 import java.util.Queue;
 import java.util.concurrent.RejectedExecutionException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import tools.jackson.databind.ObjectMapper;
+import vg.identity.frontend.vaadin.service.LocalizationService;
+import vg.identity.frontend.vaadin.service.TelegramWebhookUiTasks;
+import vg.identity.model.IdentityApplication;
+import vg.identity.model.IdentityWorkspace;
+import vg.identity.model.access.Permission;
+import vg.identity.model.application.TelegramBot;
+import vg.identity.model.application.TelegramWebhookState;
+import vg.identity.model.application.TelegramWebhookStatus;
+import vg.identity.service.AuthorityChecker;
+import vg.identity.service.IdentityApiKeyService;
+import vg.identity.service.IdentityApplicationService;
+import vg.unique.id.model.UniqueId;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
@@ -40,6 +46,8 @@ class TelegramWebhookIndicatorsTest extends SpringBrowserlessTest {
     @MockitoBean private IdentityApplicationService applications;
     @MockitoBean private IdentityApiKeyService apiKeys;
     @Autowired private LocalizationService localization;
+    @Autowired private ObjectMapper objectMapper;
+    @MockitoBean private AuthorityChecker permissions;
     private Queue<Runnable> queue;
     private TelegramWebhookIndicators indicators;
     private IdentityApplication application;
@@ -90,6 +98,7 @@ class TelegramWebhookIndicatorsTest extends SpringBrowserlessTest {
                 .thenReturn(status(desired ? TelegramWebhookState.YES : TelegramWebhookState.NO));
         test(button).click();
         test(button).click();
+        confirmRemovalIfOpen();
         assertThat(queue).hasSize(1);
         assertThat(indicator().getText()).isEqualTo("Updating");
         assertThat(indicator().isEnabled()).isFalse();
@@ -110,12 +119,14 @@ class TelegramWebhookIndicatorsTest extends SpringBrowserlessTest {
         when(applications.setTelegramWebhookEnabled(application.getUniqueId(), 7, true))
                 .thenReturn(status(TelegramWebhookState.YES).toBuilder().applicationVersion(8).build());
         test(indicator()).click();
+        confirmRemovalIfOpen();
         runNext();
         assertThat(indicator().getText()).isEqualTo("Yes");
         assertThat(indicator().isEnabled()).isTrue();
         when(applications.setTelegramWebhookEnabled(application.getUniqueId(), 8, false))
                 .thenReturn(status(TelegramWebhookState.NO).toBuilder().applicationVersion(8).build());
         test(indicator()).click();
+        confirmRemovalIfOpen();
         runNext();
         verify(applications).setTelegramWebhookEnabled(application.getUniqueId(), 8, false);
         assertThat(indicator().getText()).isEqualTo("No");
@@ -138,6 +149,7 @@ class TelegramWebhookIndicatorsTest extends SpringBrowserlessTest {
         when(applications.setTelegramWebhookEnabled(any(), anyInt(), anyBoolean()))
                 .thenThrow(new IllegalStateException("sensitive remote body"));
         test(indicator()).click();
+        confirmRemovalIfOpen();
         runNext();
         assertThat(indicator().getText()).isEqualTo("Unknown");
         assertThat(indicator().isEnabled()).isFalse();
@@ -169,6 +181,7 @@ class TelegramWebhookIndicatorsTest extends SpringBrowserlessTest {
     void queuedToggle_isAbandonedAfterInvalidation() {
         load(TelegramWebhookState.NO);
         test(indicator()).click();
+        confirmRemovalIfOpen();
         indicators.invalidate();
         runNext();
         verify(applications, never()).setTelegramWebhookEnabled(any(), anyInt(), anyBoolean());
@@ -229,6 +242,7 @@ class TelegramWebhookIndicatorsTest extends SpringBrowserlessTest {
         load(TelegramWebhookState.NO);
         reject.set(true);
         test(indicator()).click();
+        confirmRemovalIfOpen();
         var session = UI.getCurrent().getSession();
         session.getService().runPendingAccessTasks(session);
         assertThat(indicator().getText()).isEqualTo("Unknown");
@@ -246,6 +260,7 @@ class TelegramWebhookIndicatorsTest extends SpringBrowserlessTest {
             return status(TelegramWebhookState.YES);
         });
         test(indicator()).click();
+        confirmRemovalIfOpen();
         runNext();
         verify(applications).setTelegramWebhookEnabled(application.getUniqueId(), 7, true);
         assertThat(indicator().getText()).isEqualTo("Unknown");
@@ -284,12 +299,70 @@ class TelegramWebhookIndicatorsTest extends SpringBrowserlessTest {
         assertThat(indicator().getText()).isEqualTo("Yes");
     }
 
+    @ParameterizedTest
+    @CsvSource({"en, true", "en, false", "uk-UA, true", "uk-UA, false"})
+    void statusAccessibleName_distinguishesIncorrectUrlAndAvailableActions(String language, boolean toggleAllowed) {
+        localization.setCurrentLocale(Locale.forLanguageTag(language));
+        var labels = new java.util.HashSet<String>();
+        for (var state : TelegramWebhookState.values()) {
+            when(applications.getTelegramWebhookStatus(application.getUniqueId()))
+                    .thenReturn(status(state).toBuilder().toggleAllowed(toggleAllowed).build());
+            indicators.refresh(UI.getCurrent());
+            runNext();
+            var button = indicator();
+            var accessibleName = button.getAriaLabel().orElseThrow();
+            var action = localization.i18n(state == TelegramWebhookState.NO ? "telegram.webhook.register" : "telegram.webhook.remove");
+
+            assertThat(accessibleName).startsWith(button.getText()).contains(application.getName());
+            assertThat(button.isEnabled()).isEqualTo(toggleAllowed);
+            if (toggleAllowed) {
+                assertThat(accessibleName).contains(action);
+            } else {
+                assertThat(accessibleName).doesNotContain(action);
+            }
+            labels.add(accessibleName);
+        }
+        assertThat(labels).hasSize(TelegramWebhookState.values().length);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void applicationsTab_sameWorkspaceRefreshKeepsConfirmedRemovalPending() {
+        var workspace = IdentityWorkspace.builder().uniqueId(new UniqueId(100L)).build();
+        when(applications.findByWorkspaceUniqueId(workspace.getUniqueId())).thenReturn(List.of(application));
+        when(applications.getTelegramWebhookStatus(application.getUniqueId())).thenReturn(status(TelegramWebhookState.YES));
+        when(applications.setTelegramWebhookEnabled(application.getUniqueId(), 7, false))
+                .thenReturn(status(TelegramWebhookState.NO));
+        var tab = new IdentityWorkspaceApplicationsTab(applications, apiKeys, localization,
+                new TelegramWebhookUiTasks(queue::add), permissions, objectMapper);
+        UI.getCurrent().add(tab);
+        tab.setWorkspace(workspace);
+        tab.setActive(true);
+        runNext();
+        var grid = (Grid<IdentityApplication>) find(Grid.class).single();
+        var refreshWebhooks = find(Button.class).all().stream().filter(button -> button.getText().equals("Refresh webhooks"))
+                .findFirst().orElseThrow();
+        test((Button) test(grid).getCellComponent(0, "webhook")).click();
+        assertThat(find(ConfirmDialog.class).exists()).isTrue();
+        confirmRemovalIfOpen();
+
+        tab.setWorkspace(workspace);
+
+        assertThat(queue).hasSize(1);
+        assertThat(refreshWebhooks.isEnabled()).isFalse();
+        assertThat(((Button) test(grid).getCellComponent(0, "webhook")).getText()).isEqualTo("Updating");
+        runNext();
+        assertThat(((Button) test(grid).getCellComponent(0, "webhook")).getText()).isEqualTo("No");
+        assertThat(refreshWebhooks.isEnabled()).isTrue();
+        assertThat(queue).isEmpty();
+    }
+
     @Test
     void applicationsTab_queriesOnlyWhenActiveAndRestoresPollingOnDeactivateAndDetach() {
         var workspace = IdentityWorkspace.builder().uniqueId(new UniqueId(100L)).build();
         when(applications.findByWorkspaceUniqueId(workspace.getUniqueId())).thenReturn(List.of(application));
         var tab = new IdentityWorkspaceApplicationsTab(applications, apiKeys, localization,
-                new TelegramWebhookUiTasks(queue::add));
+                new TelegramWebhookUiTasks(queue::add), permissions, objectMapper);
         UI.getCurrent().add(tab);
         tab.setWorkspace(workspace);
         assertThat(queue).isEmpty();
@@ -307,14 +380,15 @@ class TelegramWebhookIndicatorsTest extends SpringBrowserlessTest {
         verify(applications, never()).getTelegramWebhookStatus(any());
     }
 
-    @Test
+    @ParameterizedTest
+    @EnumSource(TelegramWebhookState.class)
     @SuppressWarnings("unchecked")
-    void applicationsGrid_exposesCachedIndicatorAndManualRefresh() {
+    void applicationsGrid_exposesCachedIndicatorAndManualRefresh(TelegramWebhookState state) {
         var workspace = IdentityWorkspace.builder().uniqueId(new UniqueId(100L)).build();
         when(applications.findByWorkspaceUniqueId(workspace.getUniqueId())).thenReturn(List.of(application));
-        when(applications.getTelegramWebhookStatus(any())).thenReturn(status(TelegramWebhookState.YES));
+        when(applications.getTelegramWebhookStatus(any())).thenReturn(status(state));
         var tab = new IdentityWorkspaceApplicationsTab(applications, apiKeys, localization,
-                new TelegramWebhookUiTasks(queue::add));
+                new TelegramWebhookUiTasks(queue::add), permissions, objectMapper);
         UI.getCurrent().add(tab);
         tab.setActive(true);
         tab.setWorkspace(workspace);
@@ -322,9 +396,19 @@ class TelegramWebhookIndicatorsTest extends SpringBrowserlessTest {
         assertThat(((Button) test(grid).getCellComponent(0, "webhook")).getText()).isEqualTo("Loading");
         var refresh = find(Button.class).all().stream().filter(b -> b.getText().equals("Refresh webhooks")).findFirst().orElseThrow();
         assertThat(refresh.isEnabled()).isFalse();
+        var ui = UI.getCurrent();
+        ui.getInternals().getStateTree().runExecutionsBeforeClientResponse();
+        ui.getInternals().dumpPendingJavaScriptInvocations();
         runNext();
-        assertThat(((Button) test(grid).getCellComponent(0, "webhook")).getText()).isEqualTo("Yes");
+        assertThat(((Button) test(grid).getCellComponent(0, "webhook")).getText()).isEqualTo(switch (state) {
+            case YES -> "Yes";
+            case NO -> "No";
+            case YES_BUT_URI_INCORRECT -> "Yes, incorrect URL";
+        });
         assertThat(refresh.isEnabled()).isTrue();
+        ui.getInternals().getStateTree().runExecutionsBeforeClientResponse();
+        assertThat(ui.getInternals().dumpPendingJavaScriptInvocations()).anySatisfy(invocation ->
+                assertThat(invocation.getInvocation().getExpression()).contains("recalculateColumnWidths"));
         test(refresh).click();
         assertThat(queue).hasSize(1);
         runNext();
@@ -336,14 +420,14 @@ class TelegramWebhookIndicatorsTest extends SpringBrowserlessTest {
     void applicationsGrid_afterBotIdBackfill_editsTheReloadedModelWithItsCurrentVersion() {
         var workspace = IdentityWorkspace.builder().uniqueId(new UniqueId(100L)).build();
         var reloaded = IdentityApplication.builder().uniqueId(application.getUniqueId()).version(8)
-                .name("Reloaded bot").uri(application.getUri()).build();
+                .name("Reloaded bot").uri(application.getUri()).payload("{\"token\":\"stored-test-token\"}").build();
         when(applications.findByWorkspaceUniqueId(workspace.getUniqueId())).thenReturn(List.of(application));
         when(applications.getTelegramWebhookStatus(application.getUniqueId())).thenReturn(status(TelegramWebhookState.NO));
         when(applications.setTelegramWebhookEnabled(application.getUniqueId(), 7, true))
                 .thenReturn(status(TelegramWebhookState.YES).toBuilder().applicationVersion(8).build());
         when(applications.getById(application.getUniqueId())).thenReturn(reloaded);
         var tab = new IdentityWorkspaceApplicationsTab(applications, apiKeys, localization,
-                new TelegramWebhookUiTasks(queue::add));
+                new TelegramWebhookUiTasks(queue::add), permissions, objectMapper);
         UI.getCurrent().add(tab);
         tab.setActive(true);
         tab.setWorkspace(workspace);
@@ -356,10 +440,8 @@ class TelegramWebhookIndicatorsTest extends SpringBrowserlessTest {
         assertThat(grid.getListDataView().getItems()).containsExactly(reloaded);
         assertThat(((Button) test(grid).getCellComponent(0, "webhook")).getText()).isEqualTo("Yes");
         assertThat(queue).isEmpty();
-        var rowActions = test(grid).getCellComponent(0, grid.getColumns().size() - 1);
-        var edit = rowActions.getChildren().filter(Button.class::isInstance).map(Button.class::cast)
-                .filter(button -> button.getText().equals("Edit")).findFirst().orElseThrow();
-        test(edit).click();
+        when(permissions.hasAuthority(application.getUniqueId(), Permission.App.UPDATE)).thenReturn(true);
+        new ApplicationDialogs(applications, apiKeys, permissions, objectMapper, localization, () -> {}, () -> {}, ignored -> {}, ignored -> {}).openEditForm(reloaded);
         var name = find(TextField.class).single();
         assertThat(name.getValue()).isEqualTo("Reloaded bot");
         name.setValue("Edited bot");
@@ -371,10 +453,56 @@ class TelegramWebhookIndicatorsTest extends SpringBrowserlessTest {
                 TelegramBot.builder().token("replacement-token").build());
     }
 
+    private void confirmRemovalIfOpen() {
+        if (find(ConfirmDialog.class).exists()) {
+            var confirmation = find(ConfirmDialog.class).single();
+            ComponentUtil.fireEvent(confirmation, new ConfirmDialog.ConfirmEvent(confirmation, true));
+        }
+    }
+
     private void load(TelegramWebhookState state) {
         when(applications.getTelegramWebhookStatus(application.getUniqueId())).thenReturn(status(state));
         indicators.refresh(UI.getCurrent());
         runNext();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"en,false", "uk-UA,false", "en,true", "uk-UA,true"})
+    void applicationEdit_prefillsMaskedLocalizedTokenAndSavesUnchangedOrReplacement(String language, boolean replace) {
+        localization.setCurrentLocale(Locale.forLanguageTag(language));
+        var workspace = IdentityWorkspace.builder().uniqueId(new UniqueId(100L)).name("Workspace").build();
+        when(applications.findByWorkspaceUniqueId(workspace.getUniqueId())).thenReturn(List.of(application));
+        when(permissions.hasAuthority(application.getUniqueId(), Permission.App.UPDATE)).thenReturn(true);
+        when(applications.getById(application.getUniqueId())).thenReturn(IdentityApplication.builder()
+                .uniqueId(application.getUniqueId()).version(8).name("Current bot").uri(application.getUri())
+                .payload("{\"token\":\"stored-test-token\"}").build());
+        var tab = new IdentityWorkspaceApplicationsTab(applications, apiKeys, localization,
+                new TelegramWebhookUiTasks(queue::add), permissions, objectMapper);
+        UI.getCurrent().add(tab);
+        tab.setWorkspace(workspace);
+        var grid = find(Grid.class, tab).single();
+        new ApplicationDialogs(applications, apiKeys, permissions, objectMapper, localization, () -> {}, () -> {}, ignored -> {}, ignored -> {}).openEditForm(application);
+
+        var token = find(PasswordField.class).single();
+        assertThat(token.getValue()).isEqualTo("stored-test-token");
+        assertThat(find(TextField.class).single().getValue()).isEqualTo("Current bot");
+        assertThat(token.isRevealButtonVisible()).isTrue();
+        assertThat(token.getElement().getProperty("passwordVisible", true)).isFalse();
+        assertThat(token.getLabel()).isEqualTo(localization.i18n("Bot token"));
+        assertThat(token.getElement().getProperty("i18n")).contains(localization.i18n("telegram.bot.token.reveal"));
+        assertThat(localization.i18n("telegram.bot.token.reveal")).isNotEqualTo("telegram.bot.token.reveal");
+        find(TextField.class).single().setValue("Renamed bot");
+        if (replace) {
+            token.setValue("replacement-test-token");
+        }
+        var save = find(Button.class, find(Dialog.class).single()).all().stream()
+                .filter(button -> button.getText().equals(localization.i18n("Save"))).findFirst().orElseThrow();
+
+        test(save).click();
+
+        verify(applications).updateTelegramBotApplication(application.getUniqueId(), 8, "Renamed bot",
+                TelegramBot.builder().token(replace ? "replacement-test-token" : "stored-test-token").build());
+        assertThat(find(Dialog.class).all()).isEmpty();
     }
 
     private Button indicator() {

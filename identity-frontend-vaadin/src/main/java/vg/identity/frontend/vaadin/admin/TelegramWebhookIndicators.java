@@ -3,11 +3,18 @@ package vg.identity.frontend.vaadin.admin;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import lombok.Builder;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.service.TelegramWebhookUiTasks;
+import vg.identity.frontend.vaadin.ui.Dialogs;
 import vg.identity.frontend.vaadin.ui.Notifications;
 import vg.identity.model.IdentityApplication;
 import vg.identity.model.application.TelegramWebhookState;
@@ -15,13 +22,6 @@ import vg.identity.model.application.TelegramWebhookStatus;
 import vg.identity.service.IdentityApplicationService;
 import vg.identity.service.TelegramUriBuilder;
 import vg.unique.id.model.UniqueId;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.Consumer;
 
 /** UI-owned cache and lifecycle; background submissions carry only IDs, versions, and desired states. */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
@@ -33,37 +33,57 @@ class TelegramWebhookIndicators {
     private final Runnable onChange;
     private final Consumer<List<IdentityApplication>> onApplicationsReloaded;
     private final AtomicLong generation = new AtomicLong();
+    private final AtomicLong inspectionGeneration = new AtomicLong();
     private final Map<UniqueId, Display> displays = new HashMap<>();
     private List<IdentityApplication> applications = List.of();
     private long operation;
-    private int pending;
+    private boolean inspecting;
+    private int pendingToggles;
     private UI pollingUi;
     private int previousPollInterval;
     private boolean changedPollInterval;
 
     void reset(List<IdentityApplication> applications) {
-        invalidate();
         this.applications = List.copyOf(applications);
+        invalidate();
+    }
+
+    void reconcile(List<IdentityApplication> updated) {
+        inspectionGeneration.incrementAndGet();
+        inspecting = false;
+        var retained = new HashMap<UniqueId, Display>();
+        for (var application : updated) {
+            var display = displays.get(application.getUniqueId());
+            if (display != null && display.status() != null
+                    && display.status().applicationVersion() == application.getVersion()) {
+                retained.put(application.getUniqueId(), display);
+            }
+        }
+        applications = List.copyOf(updated);
         displays.clear();
+        displays.putAll(retained);
+        finish();
     }
 
     void invalidate() {
         generation.incrementAndGet();
-        pending = 0;
+        inspectionGeneration.incrementAndGet();
+        pendingToggles = 0;
+        inspecting = false;
         displays.clear();
         restorePolling();
         onChange.run();
     }
 
     boolean isPending() {
-        return pending > 0;
+        return inspecting || pendingToggles > 0;
     }
 
     void refresh(UI ui) {
         if (isPending()) {
             return;
         }
-        var currentGeneration = generation.incrementAndGet();
+        var currentInspection = inspectionGeneration.incrementAndGet();
         var ids = applications.stream().filter(this::isTelegram).map(IdentityApplication::getUniqueId).toList();
         displays.clear();
         for (var id : ids) {
@@ -73,16 +93,17 @@ class TelegramWebhookIndicators {
             onChange.run();
             return;
         }
+        inspecting = true;
         begin(ui);
         var publish = ui.accessLater((Result result) -> {
             var current = displays.get(result.applicationId());
-            if (generation.get() == currentGeneration && current != null
+            if (inspectionGeneration.get() == currentInspection && current != null
                     && current.operation() == result.display().operation()) {
                 displays.put(result.applicationId(), result.display());
                 onChange.run();
             }
         }, () -> { });
-        var finish = ui.accessLater(() -> finish(currentGeneration), () -> { });
+        var finish = ui.accessLater(() -> finishInspection(currentInspection), () -> { });
         // The worker does not access the UI-owned map or application models.
         var operations = ids.stream().map(id -> Query.builder().applicationId(id)
                 .operation(displays.get(id).operation()).build()).toList();
@@ -90,13 +111,13 @@ class TelegramWebhookIndicators {
             tasks.execute(() -> {
                 try {
                     for (var query : operations) {
-                        if (generation.get() != currentGeneration) {
+                        if (inspectionGeneration.get() != currentInspection) {
                             break;
                         }
                         Display display;
                         try {
                             display = Display.builder().phase(Phase.READY).operation(query.operation())
-                                    .status(applicationService.getTelegramWebhookStatus(query.applicationId())).build();
+                                    .status(java.util.Objects.requireNonNull(applicationService.getTelegramWebhookStatus(query.applicationId()))).build();
                         } catch (Exception ignored) {
                             display = Display.builder().phase(Phase.UNKNOWN).operation(query.operation()).build();
                         }
@@ -108,7 +129,7 @@ class TelegramWebhookIndicators {
             });
         } catch (RejectedExecutionException ignored) {
             displays.replaceAll((id, display) -> display.toBuilder().phase(Phase.UNKNOWN).build());
-            finish(currentGeneration);
+            finishInspection(currentInspection);
             Notifications.error(localization.i18n("telegram.webhook.query.failed"));
         }
     }
@@ -139,17 +160,34 @@ class TelegramWebhookIndicators {
             };
             button.setText(localization.i18n(key));
             button.getStyle().set("color", switch (status.state()) {
-                case YES -> "var(--vaadin-text-color-success, green)";
+                case YES -> "var(--aura-green-text)";
                 case NO -> "var(--vaadin-text-color-secondary, gray)";
-                case YES_BUT_URI_INCORRECT -> "var(--vaadin-text-color-error, darkorange)";
+                // The neutral text mix keeps warning text readable on hovered grid rows as well.
+                case YES_BUT_URI_INCORRECT -> "color-mix(in srgb, var(--aura-orange-text) 80%, var(--vaadin-text-color))";
             });
-            button.setEnabled(status.toggleAllowed());
-            button.setTooltipText(localization.i18n(status.toggleAllowed()
-                    ? enabled ? "telegram.webhook.remove" : "telegram.webhook.register"
-                    : "telegram.webhook.readOnly"));
+            if (!status.toggleAllowed()) {
+                button.setTooltipText(localization.i18n("telegram.webhook.readOnly"));
+                button.setAriaLabel(localization.i18n("telegram.webhook.statusLabel", button.getText(), application.getName()));
+                return button;
+            }
+            var action = localization.i18n(enabled ? "telegram.webhook.remove" : "telegram.webhook.register");
+            button.setEnabled(true);
+            button.setTooltipText(action);
+            button.setAriaLabel(localization.i18n("telegram.webhook.actionLabel", button.getText(), application.getName(), action));
             var expectedOperation = display.operation();
-            button.addClickListener(event -> button.getUI().ifPresent(ui ->
-                    toggle(ui, application.getUniqueId(), status.applicationVersion(), expectedOperation, !enabled)));
+            boolean[] confirming = {false};
+            button.addClickListener(event -> button.getUI().ifPresent(ui -> {
+                if (confirming[0]) return;
+                Runnable change = () -> toggle(ui, application.getUniqueId(), status.applicationVersion(), expectedOperation, !enabled);
+                if (enabled) {
+                    confirming[0] = true;
+                    Dialogs.confirm(localization, "ui.webhook.remove.title", "ui.webhook.remove.message",
+                            "Remove", application.getName(), () -> { confirming[0] = false; change.run(); },
+                            () -> confirming[0] = false);
+                } else {
+                    change.run();
+                }
+            }));
         }
         return button;
     }
@@ -162,7 +200,8 @@ class TelegramWebhookIndicators {
         }
         var currentGeneration = generation.get();
         var currentOperation = ++operation;
-        displays.put(id, Display.builder().phase(Phase.UPDATING).operation(currentOperation).build());
+        displays.put(id, display.toBuilder().phase(Phase.UPDATING).operation(currentOperation).build());
+        pendingToggles++;
         begin(ui);
         var complete = ui.accessLater((ToggleResult result) -> {
             if (generation.get() != currentGeneration) {
@@ -177,13 +216,14 @@ class TelegramWebhookIndicators {
                             .toList();
                     onApplicationsReloaded.accept(applications);
                 }
-                if (result.display().phase() == Phase.READY) {
-                    Notifications.success(localization.i18n("telegram.webhook.changed"));
-                } else {
-                    Notifications.error(localization.i18n("telegram.webhook.change.failed"));
-                }
             }
-            finish(currentGeneration);
+            if (result.display().phase() == Phase.READY) {
+                Notifications.success(localization.i18n("telegram.webhook.changed"));
+            } else {
+                Notifications.error(localization.i18n("telegram.webhook.change.failed"));
+            }
+            pendingToggles--;
+            finish();
         }, () -> { });
         try {
             tasks.execute(() -> {
@@ -213,7 +253,7 @@ class TelegramWebhookIndicators {
     }
 
     private void begin(UI ui) {
-        if (pending++ == 0) {
+        if (pollingUi == null) {
             pollingUi = ui;
             previousPollInterval = ui.getPollInterval();
             changedPollInterval = previousPollInterval < 0 || previousPollInterval > POLL_INTERVAL_MS;
@@ -224,11 +264,16 @@ class TelegramWebhookIndicators {
         onChange.run();
     }
 
-    private void finish(long currentGeneration) {
-        if (generation.get() != currentGeneration) {
+    private void finishInspection(long currentInspection) {
+        if (inspectionGeneration.get() != currentInspection) {
             return;
         }
-        if (--pending == 0) {
+        inspecting = false;
+        finish();
+    }
+
+    private void finish() {
+        if (!isPending()) {
             restorePolling();
         }
         onChange.run();

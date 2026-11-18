@@ -3,8 +3,8 @@ package vg.identity.frontend.vaadin.admin;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -14,21 +14,25 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.treegrid.TreeGrid;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
-import vg.identity.frontend.vaadin.service.LocalizationService;
-import vg.identity.frontend.vaadin.ui.Dialogs;
-import vg.identity.frontend.vaadin.ui.Notifications;
-import vg.identity.model.IdentityPermission;
-import vg.identity.model.IdentityRole;
-import vg.identity.model.IdentityWorkspace;
-import vg.identity.service.IdentityPermissionService;
-import vg.identity.service.IdentityRoleService;
-import vg.identity.service.IdentityWorkspaceService;
-import vg.unique.id.model.UniqueId;
-
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import vg.identity.frontend.vaadin.service.LocalizationService;
+import vg.identity.frontend.vaadin.ui.Dialogs;
+import vg.identity.frontend.vaadin.ui.Notifications;
+import vg.identity.frontend.vaadin.ui.TreeExpansion;
+import vg.identity.frontend.vaadin.ui.UiActions;
+import vg.identity.frontend.vaadin.ui.UiFeedback;
+import vg.identity.model.IdentityPermission;
+import vg.identity.model.IdentityRole;
+import vg.identity.model.IdentityWorkspace;
+import vg.identity.model.access.Permission;
+import vg.identity.service.AuthorityChecker;
+import vg.identity.service.IdentityPermissionService;
+import vg.identity.service.IdentityRoleService;
+import vg.identity.service.IdentityWorkspaceService;
+import vg.unique.id.model.UniqueId;
 
 class IdentityWorkspaceRolesTab extends VerticalLayout {
 
@@ -36,20 +40,26 @@ class IdentityWorkspaceRolesTab extends VerticalLayout {
     private final transient IdentityRoleService roleService;
     private final transient IdentityPermissionService permissionService;
     private final LocalizationService localization;
+    private final UiFeedback feedback = new UiFeedback();
+    private Button add;
+    private final AuthorityChecker authorityChecker;
     private final HorizontalLayout actions = new HorizontalLayout();
     private final TreeGrid<RoleTreeItem> grid = new TreeGrid<>();
+    private final TreeExpansion<RoleTreeItem> expansion = new TreeExpansion<>(grid, item -> item.roleId() + "/" + item.permissionName());
     private IdentityWorkspace workspace;
 
     IdentityWorkspaceRolesTab(
             IdentityWorkspaceService workspaceService,
             IdentityRoleService roleService,
             IdentityPermissionService permissionService,
-            LocalizationService localization
+            LocalizationService localization,
+            AuthorityChecker authorityChecker
     ) {
         this.workspaceService = workspaceService;
         this.roleService = roleService;
         this.permissionService = permissionService;
         this.localization = localization;
+        this.authorityChecker = authorityChecker;
 
         setSizeFull();
         setPadding(false);
@@ -59,13 +69,12 @@ class IdentityWorkspaceRolesTab extends VerticalLayout {
         configureActions();
         configureGrid();
 
-        add(actions, grid);
+        add(actions, feedback, grid);
         expand(grid);
     }
 
     void setWorkspace(IdentityWorkspace workspace) {
         this.workspace = workspace;
-        refresh();
     }
 
     void refresh() {
@@ -74,14 +83,20 @@ class IdentityWorkspaceRolesTab extends VerticalLayout {
     }
 
     private void configureActions() {
+        actions.addClassName("action-toolbar");
         actions.setWidthFull();
         actions.setPadding(false);
         actions.setSpacing(true);
         actions.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
         actions.setVisible(false);
+        add = new Button(localization.i18n("Add role"), VaadinIcon.PLUS.create());
+        add.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        add.addClickListener(event -> openForm(IdentityRole.builder().build()));
+        actions.add(add);
     }
 
     private void configureGrid() {
+        localization.configureGrid(grid);
         grid.setSizeFull();
         grid.setEmptyStateText(localization.i18n("No roles found"));
 
@@ -90,9 +105,11 @@ class IdentityWorkspaceRolesTab extends VerticalLayout {
                 .setSortable(true)
                 .setAutoWidth(true);
         grid.addColumn(RoleTreeItem::description)
+                .setKey("description")
                 .setHeader(localization.i18n("Description"))
                 .setSortable(true)
-                .setAutoWidth(true);
+                .setWidth("16rem")
+                .setPartNameGenerator(item -> "wrap-cell");
         grid.addComponentColumn(this::permissionCheckbox)
                 .setHeader(localization.i18n("Granted"))
                 .setAutoWidth(true)
@@ -101,33 +118,25 @@ class IdentityWorkspaceRolesTab extends VerticalLayout {
                 .setHeader(localization.i18n("Created"))
                 .setSortable(true)
                 .setComparator(Comparator.comparing(RoleTreeItem::createdAt, Comparator.nullsLast(Comparator.naturalOrder())))
-                .setAutoWidth(true);
+                .setAutoWidth(true).setFlexGrow(0);
         grid.addColumn(item -> format(item.updatedAt()))
                 .setHeader(localization.i18n("Updated"))
                 .setSortable(true)
                 .setComparator(Comparator.comparing(RoleTreeItem::updatedAt, Comparator.nullsLast(Comparator.naturalOrder())))
-                .setAutoWidth(true);
+                .setAutoWidth(true).setFlexGrow(0);
         grid.addComponentColumn(this::rowActions)
+                .setKey("actions")
                 .setHeader(localization.i18n("Actions"))
                 .setAutoWidth(true)
                 .setFlexGrow(0);
-        grid.addSelectionListener(event -> event.getFirstSelectedItem()
-                .filter(RoleTreeItem::expandable)
-                .ifPresent(grid::expand));
+        grid.setSelectionMode(Grid.SelectionMode.NONE);
     }
 
     private void refreshActions() {
-        actions.removeAll();
-        actions.setVisible(workspace != null);
-        if (workspace == null) {
-            return;
-        }
-
-        var add = new Button(localization.i18n("Add role"), VaadinIcon.PLUS.create());
-        add.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        add.addClickListener(event -> openForm(new IdentityRole()));
-
-        actions.add(add);
+        var canCreate = workspace != null
+                && authorityChecker.hasAuthority(workspace.getUniqueId(), Permission.Role.CREATE);
+        add.setVisible(canCreate);
+        actions.setVisible(canCreate);
     }
 
     private Component permissionCheckbox(RoleTreeItem item) {
@@ -135,21 +144,15 @@ class IdentityWorkspaceRolesTab extends VerticalLayout {
             return new HorizontalLayout();
         }
 
-        var checkbox = new Checkbox(item.granted());
-        checkbox.addValueChangeListener(event -> {
-            try {
-                var updated = event.getValue()
-                        ? roleService.addPermission(item.roleId(), item.permissionName())
-                        : roleService.removePermission(item.roleId(), item.permissionName());
-                item.updateRole(updated);
-                item.setGranted(event.getValue());
-                Notifications.success(localization.i18n("Role saved"));
-            } catch (Exception e) {
-                checkbox.setValue(item.granted());
-                Notifications.error(localization.i18n(e));
-            }
-        });
-        return checkbox;
+        return UiActions.permissionCheckbox(item.granted(), item.permissionName(),
+                () -> authorityChecker.hasAuthority(Permission.Role.UPDATE),
+                granted -> {
+                    var updated = granted ? roleService.addPermission(item.roleId(), item.permissionName())
+                            : roleService.removePermission(item.roleId(), item.permissionName());
+                    item.updateRole(updated);
+                    item.setGranted(granted);
+                }, () -> { feedback.clear(); Notifications.success(localization.i18n("Role saved")); },
+                exception -> feedback.error(localization.i18n("ui.error")));
     }
 
     private HorizontalLayout rowActions(RoleTreeItem item) {
@@ -165,6 +168,8 @@ class IdentityWorkspaceRolesTab extends VerticalLayout {
         var delete = new Button(localization.i18n("Delete"), VaadinIcon.TRASH.create());
         delete.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
         delete.addClickListener(event -> confirmDelete(role));
+        edit.setVisible(authorityChecker.hasAuthority(Permission.Role.UPDATE));
+        delete.setVisible(authorityChecker.hasAuthority(Permission.Role.DELETE));
 
         return actionLayout(edit, delete);
     }
@@ -181,12 +186,14 @@ class IdentityWorkspaceRolesTab extends VerticalLayout {
         var formRole = editing ? copy(role) : role;
 
         var dialog = Dialogs.form(localization.i18n(editing ? "Edit role" : "Create role"));
+        Dialogs.configure(dialog, localization);
 
         var binder = new Binder<>(IdentityRole.class);
+        Dialogs.trackValidation(dialog, binder);
         var name = new TextField(localization.i18n("Name"));
         name.setWidthFull();
         name.setRequiredIndicatorVisible(true);
-        name.setEnabled(!editing);
+        name.setReadOnly(editing);
 
         var description = new TextArea(localization.i18n("Description"));
         description.setWidthFull();
@@ -198,13 +205,14 @@ class IdentityWorkspaceRolesTab extends VerticalLayout {
         binder.forField(description)
                 .bind(IdentityRole::getDescription, IdentityRole::setDescription);
         binder.readBean(formRole);
+        name.setRequiredIndicatorVisible(!editing);
 
         var form = Dialogs.singleColumnForm(name, description);
 
         var save = new Button(localization.i18n("Save"), event -> save(dialog, binder, formRole));
         save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
-        var cancel = new Button(localization.i18n("Cancel"), event -> dialog.close());
+        var cancel = new Button(localization.i18n("Cancel"), event -> Dialogs.cancel(dialog));
 
         dialog.add(new VerticalLayout(form));
         dialog.getFooter().add(Dialogs.footer(cancel, save));
@@ -224,17 +232,18 @@ class IdentityWorkspaceRolesTab extends VerticalLayout {
             refreshGrid();
             Notifications.success(localization.i18n("Role saved"));
         } catch (ValidationException ignored) {
-            Notifications.error(localization.i18n("Fix validation errors"));
+            Dialogs.validationError(dialog, localization.i18n("Fix validation errors"));
         } catch (Exception e) {
-            Notifications.error(localization.i18n(e));
+            Dialogs.error(dialog, localization.i18n(e));
         }
     }
 
     private void confirmDelete(IdentityRole role) {
-        Dialogs.confirmDelete(
+        Dialogs.confirmAction(
                 localization,
                 "Delete role",
                 "Delete role confirmation",
+                "Delete", role.getName(),
                 () -> delete(role)
         );
     }
@@ -245,26 +254,37 @@ class IdentityWorkspaceRolesTab extends VerticalLayout {
             refreshGrid();
             Notifications.success(localization.i18n("Role deleted"));
         } catch (Exception e) {
-            Notifications.error(localization.i18n(e));
+            feedback.error(localization.i18n(e));
         }
     }
 
     private void refreshGrid() {
-        if (workspace == null) {
+        feedback.clear();
+        grid.getColumnByKey("actions").setVisible(authorityChecker.hasAuthority(Permission.Role.UPDATE)
+                || authorityChecker.hasAuthority(Permission.Role.DELETE));
+        try {
+            if (workspace == null) {
+                grid.setItems(List.of(), RoleTreeItem::children);
+                return;
+            }
+
+            var permissions = permissionService.getAll().stream()
+                    .map(IdentityPermission::getName)
+                    .sorted()
+                    .toList();
+            var roles = roleService.getAll().stream()
+                    .filter(role -> Long.valueOf(workspace.getUniqueId().getLongValue()).equals(role.getWorkspaceUniqueId()))
+                    .map(role -> RoleTreeItem.role(workspace, role, permissions))
+                    .toList();
+
+            grid.setItems(roles, RoleTreeItem::children);
+            expansion.restore(roles, RoleTreeItem::children);
+            grid.setVisible(true);
+        } catch (RuntimeException exception) {
             grid.setItems(List.of(), RoleTreeItem::children);
-            return;
+            grid.setVisible(false);
+            feedback.error(localization.i18n("ui.error"));
         }
-
-        var permissions = permissionService.getAll().stream()
-                .map(IdentityPermission::getName)
-                .sorted()
-                .toList();
-        var roles = roleService.getAll().stream()
-                .filter(role -> Long.valueOf(workspace.getUniqueId().getLongValue()).equals(role.getWorkspaceUniqueId()))
-                .map(role -> RoleTreeItem.role(workspace, role, permissions))
-                .toList();
-
-        grid.setItems(roles, RoleTreeItem::children);
     }
 
     private String format(Instant instant) {

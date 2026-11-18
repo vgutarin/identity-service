@@ -19,20 +19,28 @@ class ApplicationDetailsLocalizationTest {
     void translations_whenDetailsKeysAreUsed_existInBothBundlesAndHaveFallbacks() throws Exception {
         var base = load("messages.properties");
         var ukrainian = load("messages_uk_UA.properties");
+        assertThat(base.getProperty("application.details.claims.manageUser")).isEqualTo("Add user");
+        assertThat(ukrainian.getProperty("application.details.claims.manageUser")).isEqualTo("Додати користувача");
         var source = new ResourceBundleMessageSource();
         source.setBasename("messages");
         source.setDefaultEncoding(StandardCharsets.UTF_8.name());
         source.setFallbackToSystemLocale(false);
 
         var keys = base.stringPropertyNames().stream()
-                .filter(key -> key.startsWith("application.details.") || key.equals("shell.welcome")).toList();
+                .filter(key -> key.startsWith("application.details.") || key.startsWith("application.edit.")
+                        || key.startsWith("telegram.bot.token.")).toList();
         var required = List.of("title", "page", "back", "workspaces", "members", "messages", "refresh", "previous",
                 "next", "id", "uri", "created", "updated", "recipient", "member.name", "member.first", "member.last",
                 "message.id", "message.status", "message.failure", "members.empty", "messages.empty", "unavailable",
                 "noAccess", "loadError", "unknown", "failure.none", "send.action", "send.text", "send.cancel",
-                "send.submit", "send.validation", "send.accepted", "send.denied", "send.unavailable", "send.error");
+                "send.submit", "send.validation", "send.accepted", "send.denied", "send.unavailable", "send.error",
+                "claims", "claims.action", "claims.user", "claims.title", "claims.empty", "claims.scope", "claims.claim",
+                "claims.grant", "claims.revoke", "claims.refresh", "claims.saved", "claims.removed", "claims.validation",
+                "claims.denied", "claims.loadError", "claims.error", "claims.usersDenied", "claims.usersEmpty",
+                "claims.manageUser", "claims.usersWithClaimsEmpty");
         assertThat(required).allSatisfy(key -> assertThat(keys).contains("application.details." + key));
-        assertThat(keys).contains("shell.welcome");
+        assertThat(keys).contains("application.edit.denied", "application.edit.loadError",
+                "telegram.bot.token.reveal");
         assertThat(keys).allSatisfy(key -> {
             assertThat(base.getProperty(key)).isNotBlank();
             assertThat(ukrainian.getProperty(key)).as(key).isNotBlank();
@@ -55,7 +63,7 @@ class ApplicationDetailsLocalizationTest {
 
         assertThat(service.i18n("application.details.page", 1, 2, 51))
                 .isEqualTo("Сторінка 1 з 2 · Повідомлень: 51");
-        assertThat(service.i18n("shell.welcome", "Alice")).isEqualTo("Вітаємо, Alice");
+        assertThat(service.i18n("ui.theme.current", "Світла")).isEqualTo("Тема: Світла");
     }
 
     private Properties load(String name) throws Exception {
