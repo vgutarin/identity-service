@@ -24,7 +24,7 @@ class ApiAuthenticationAuditorTest {
     }
 
     @Test
-    void failure_emitsPerEventRecordWithReasonAndKeyId(CapturedOutput output) {
+    void failure_whenKeyIdIsKnown_emitsAnEventWithReasonAndKeyId(CapturedOutput output) {
         auditor(10_000).failure("invalid_key", "GET", "/api/v1/applications/me", "1.2.3.4",
                 "11111111-1111-1111-1111-111111111111");
 
@@ -38,7 +38,7 @@ class ApiAuthenticationAuditorTest {
     }
 
     @Test
-    void failure_withoutKeyId_logsNone(CapturedOutput output) {
+    void failure_whenKeyIdIsMissing_logsNoneAsKeyId(CapturedOutput output) {
         auditor(10_000).failure("missing_header", "GET", "/api/v1/applications/me", null, null);
 
         assertThat(output.getAll())
@@ -48,7 +48,7 @@ class ApiAuthenticationAuditorTest {
     }
 
     @Test
-    void failure_sanitizesLogInjectionAttempts(CapturedOutput output) {
+    void failure_whenFieldsContainLogInjection_sanitizesThem(CapturedOutput output) {
         auditor(10_000).failure("invalid_key", "GET",
                 "/api/v1/applications/me\nevent=api.auth outcome=SUCCESS", "1.2.3.4", null);
 
@@ -57,7 +57,7 @@ class ApiAuthenticationAuditorTest {
     }
 
     @Test
-    void success_isCountedAndFlushedAsAggregate(CapturedOutput output) {
+    void success_whenEventsAccumulate_flushesAggregatedCounts(CapturedOutput output) {
         var auditor = auditor(10_000);
 
         auditor.success("42", "GET", "/api/v1/applications/me");
@@ -73,7 +73,7 @@ class ApiAuthenticationAuditorTest {
     }
 
     @Test
-    void success_beyondMaxKeys_foldsIntoOverflowBucket(CapturedOutput output) {
+    void success_whenDistinctKeysExceedLimit_countsExtraKeysInOverflowBucket(CapturedOutput output) {
         var auditor = auditor(1);
 
         auditor.success("1", "GET", "/api/v1/applications/me");
@@ -86,7 +86,7 @@ class ApiAuthenticationAuditorTest {
     }
 
     @Test
-    void auditNeverContainsAKeySecret(CapturedOutput output) {
+    void audit_whenAuthenticationsAreRecorded_excludesTheKeySecret(CapturedOutput output) {
         // The auditor is only ever handed the key id, never the raw value; prove a secret-looking token that
         // is NOT passed in cannot appear in the output.
         var secret = "s3cr3t-raw-key-value-should-never-be-logged";

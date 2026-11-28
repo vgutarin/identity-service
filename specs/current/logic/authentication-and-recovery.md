@@ -24,6 +24,18 @@ authenticate and unbound users receive a greeting. Email confirmation or binding
 can require consent and provisioning. Binding rejects conflicts with another user.
 [Application authentication consent](../api/identity-application-api.md#consent-gate-data-safety).
 
+Profile reads and binding-link requests resolve the active authenticated human account. Profile
+reads project the attached Telegram channels' identifiers and verification dates and use saved
+names, usernames, and shared phone numbers when channel metadata matches the Telegram identifier.
+Issuance requires a verified email, the current password, a configured bot, and no attached Telegram channel.
+Password confirmation is limited to five attempts per account per ten minutes per service instance.
+Each new binding link invalidates earlier binding links for that account. Self-service links expire
+within ten minutes and use the stored account version to reject links after a password change.
+
+Binding-link issuance and redemption serialize on the account. Redemption verifies signed Telegram
+proof, locks and rechecks the token, and rejects conflicting or already-linked accounts. Self-service
+redemption rechecks account eligibility. Channel attachment and token consumption commit together.
+
 ## Invariants and consistency
 
 Phone sharing accepts a private-chat self-contact when sender and contact IDs match and resolve

@@ -256,12 +256,12 @@ public class IdentityUserChannelService {
         }
     }
 
-    private Optional<TelegramUserPrincipal> fromTelegramJson(String payload) {
+    Optional<TelegramUserPrincipal> fromTelegramJson(String payload) {
         if (payload == null || payload.isBlank()) {
             return Optional.empty();
         }
         try {
-            return Optional.of(objectMapper.readValue(payload, TelegramUserPrincipal.class));
+            return Optional.ofNullable(objectMapper.readValue(payload, TelegramUserPrincipal.class));
         } catch (JacksonException e) {
             return Optional.empty();
         }

@@ -37,7 +37,7 @@ class RestApiToggleTest {
             .withUserConfiguration(ScanConfig.class);
 
     @Test
-    void restApiBeansAbsentAndModeDisabled_whenPropertyUnset() {
+    void configureRestApi_whenPropertyIsUnset_omitsBeansAndDisablesMode() {
         runner.run(context -> {
             assertThat(context).hasNotFailed();
             assertThat(context).doesNotHaveBean(IdentityApplicationController.class);
@@ -49,7 +49,7 @@ class RestApiToggleTest {
     }
 
     @Test
-    void restApiBeansAbsent_whenPropertyExplicitlyFalse() {
+    void configureRestApi_whenPropertyIsFalse_omitsBeans() {
         runner.withPropertyValues("identity.rest.api.enabled=false").run(context -> {
             assertThat(context).hasNotFailed();
             assertThat(context).doesNotHaveBean(IdentityApplicationController.class);

@@ -32,7 +32,7 @@ class TelegramAuthenticationAuditorTest {
     }
 
     @Test
-    void userProvisioned_logsCreationEventReferencingUserUniqueIdOnly() {
+    void userProvisioned_whenUserIsCreated_logsOnlyTheUserIdAsEventData() {
         auditor.userProvisioned(new UniqueId(42L), 84L);
 
         assertThat(appender.list).hasSize(1);
@@ -45,7 +45,7 @@ class TelegramAuthenticationAuditorTest {
     }
 
     @Test
-    void authenticationSucceeded_logsSuccessAndLeaksNoPersonalDataOrCredentials() {
+    void authenticationSucceeded_whenUserAuthenticates_logsSuccessWithoutPersonalDataOrCredentials() {
         auditor.authenticationSucceeded(new UniqueId(42L), 84L);
 
         assertThat(appender.list).hasSize(1);

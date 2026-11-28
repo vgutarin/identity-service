@@ -125,7 +125,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void memberClaims_opensLocalizedSharedDialogForSelectedMemberWithoutUserDirectory(String language) {
+    void openMemberClaims_whenMemberIsSelected_showsLocalizedSharedDialogWithoutLoadingDirectory(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(claims.getUserClaims(ID, new UniqueId(2L))).thenReturn(Map.of("permissions", Set.of("orders.read")));
         navigate("admin/applications/" + ID, IdentityApplicationDetails.class);
@@ -145,7 +145,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void memberClaims_invalidGrantFocusesFieldAndClearsLocalizedErrorsWhenCorrected(String language) {
+    void grantClaim_whenMemberInputIsInvalid_focusesTheLocalizedErrorAndClearsItOnCorrection(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         navigate("admin/applications/" + ID, IdentityApplicationDetails.class);
         test(memberAction("claims")).click();
@@ -186,7 +186,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void memberClaims_failedGrantKeepsSafeFeedbackAndFocusesCloseWhenControlsDisappear(String language) {
+    void grantClaim_whenWriteFailsAndControlsDisappear_keepsSafeFeedbackAndFocusesClose(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         navigate("admin/applications/" + ID, IdentityApplicationDetails.class);
         test(memberAction("claims")).click();
@@ -218,7 +218,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void claimsTab_selectsNonmemberAndGrantsAndRevokesThroughSharedDialog(String language) {
+    void openClaims_whenNonmemberIsSelected_supportsGrantAndRevokeInSharedDialog(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         var outside = IdentityInternalUser.builder().uniqueId(new UniqueId(99L)).username("outside-app").build();
         when(permissions.hasAuthority(Permission.User.READ)).thenReturn(true);
@@ -261,7 +261,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void membersRefresh_keepsActionsVisibleAcrossEmptyAndPopulatedResults() {
+    void refreshMembers_whenResultsBecomeEmptyOrPopulated_keepsAuthorizedActionsColumn() {
         var member = IdentityApplicationUser.builder().uniqueId(new UniqueId(2L)).displayName("Member").build();
         when(members.findUsers(ID)).thenReturn(List.of(), List.of(member), List.of());
         navigate("admin/applications/" + ID, IdentityApplicationDetails.class);
@@ -284,7 +284,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void refresh_recoversLocalizedApplicationDetailsAfterTransientLookupFailure(String language) {
+    void refresh_whenApplicationLookupRecovers_restoresLocalizedDetails(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         UI.getCurrent().navigate("admin/applications/" + ID, QueryParameters.simple(Map.of("tab", "messages")));
         var view = (IdentityApplicationDetails) getCurrentView();
@@ -307,7 +307,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void claimsTab_readOnlyAccessHidesWriteControls() {
+    void openClaims_whenAccessIsReadOnly_hidesWriteControls() {
         when(permissions.hasAuthority(ID, Permission.App.CLAIM_CREATE)).thenReturn(false);
         when(permissions.hasAuthority(ID, Permission.App.CLAIM_DELETE)).thenReturn(false);
         when(claims.getUserClaims(ID, new UniqueId(2L))).thenReturn(Map.of("permissions", Set.of("read")));
@@ -321,7 +321,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void localePicker_reloadsClaimsTabAndMenuHasNoOldClaimsRoute() {
+    void changeLocale_whenClaimsTabIsOpen_reloadsItWithoutAnOldDrawerRoute() {
         when(permissions.hasAuthority(Permission.User.READ)).thenReturn(true);
         when(users.findAll()).thenReturn(List.of());
         navigate("admin/applications/" + ID, IdentityApplicationDetails.class);
@@ -342,7 +342,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void navigationToAnotherApplication_closesClaimsDialogAndClearsUserSelection() {
+    void navigate_whenApplicationChanges_closesClaimsDialogAndClearsSelection() {
         when(permissions.hasAuthority(Permission.User.READ)).thenReturn(true);
         var user = IdentityInternalUser.builder().uniqueId(new UniqueId(99L)).username("outside-app").build();
         when(users.findAll()).thenReturn(List.of(user));
@@ -392,7 +392,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void userPicker_localizesEmptyAndFilteredOutcomesWithoutGrantingClaims(String language) {
+    void filterUsers_whenPickerHasNoMatches_showsLocalizedEmptyAndFilteredStatesWithoutGranting(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(permissions.hasAuthority(Permission.User.READ)).thenReturn(true);
         var user = IdentityInternalUser.builder().uniqueId(new UniqueId(99L)).username("Alpha").build();
@@ -428,7 +428,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void claimsTable_opensLocalizedDialogAndDoesNotLoadDirectory(String language) {
+    void openClaimsRow_whenExistingGrantIsSelected_showsLocalizedDialogWithoutLoadingDirectory(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         var user = IdentityApplicationClaimUser.builder().uniqueId(new UniqueId(2L)).displayName("Alice").build();
         when(claims.findUsersWithClaims(ID)).thenReturn(List.of(user));
@@ -450,7 +450,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void claims_withoutUserRead_pickerOffersMembersWithoutClaimsAndCanGrantFirstClaim() {
+    void openClaimPicker_whenUserReadIsMissing_offersMembersWithoutGrantsAndAllowsFirstGrant() {
         var member = IdentityApplicationClaimUser.builder().uniqueId(new UniqueId(2L)).displayName("Alice").build();
         when(claims.findUsersWithClaims(ID)).thenReturn(List.of(), List.of(member));
         when(claims.getUserClaims(ID, member.uniqueId())).thenReturn(Map.of(), Map.of("features", Set.of("beta")));
@@ -476,7 +476,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void claims_permissionRefresh_replacesRowsAndRestrictsPickerOptions() {
+    void refreshClaims_whenPermissionsChange_replacesRowsAndRestrictsPickerOptions() {
         var member = IdentityApplicationClaimUser.builder().uniqueId(new UniqueId(2L)).displayName("Alice").build();
         var outside = IdentityApplicationClaimUser.builder().uniqueId(new UniqueId(99L)).displayName("Outside").build();
         when(permissions.hasAuthority(Permission.User.READ)).thenReturn(true);
@@ -635,7 +635,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void sendMessage_failedLongDraftShowsScopedFeedbackAndPreservesExplicitRetryIdentity(String language) {
+    void sendMessage_whenLongDraftRequestFails_keepsScopedFeedbackAndRetryIdentity(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         var requests = new java.util.ArrayList<IdentityApplicationMessageRequest>();
         when(messages.submitMessage(eq(ID), eq(new UniqueId(2L)), any())).thenAnswer(call -> {
@@ -749,7 +749,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void workspaceGrid_plainNameAndRowOpeningKeepSortingWithoutSelection() {
+    void openWorkspace_whenRowHasPlainName_opensDetailsWithoutSelectionAndPreservesSorting() {
         when(applications.findByWorkspaceUniqueId(new UniqueId(7L))).thenReturn(List.of(application));
         var tab = new IdentityWorkspaceApplicationsTab(applications, apiKeys, localization,
                 new TelegramWebhookUiTasks(Runnable::run), permissions, objectMapper);
@@ -767,7 +767,7 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    void workspaceGrid_withoutCurrentReadAccessDoesNotOpenDetails(boolean initiallyPermitted) {
+    void openWorkspace_whenCurrentReadAccessIsMissing_blocksNavigation(boolean initiallyPermitted) {
         when(permissions.hasAuthority(ID, Permission.App.READ)).thenReturn(initiallyPermitted);
         when(applications.findByWorkspaceUniqueId(new UniqueId(7L))).thenReturn(List.of(application));
         var tab = new IdentityWorkspaceApplicationsTab(applications, apiKeys, localization,

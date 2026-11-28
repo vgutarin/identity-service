@@ -36,7 +36,7 @@ class IdentityRestClientTimeoutTest {
     }
 
     @Test
-    void timeoutsDefaultToFiveSeconds() {
+    void bindTimeouts_whenSettingsAreAbsent_defaultsToFiveSeconds() {
         contextRunner.run(context -> {
             var properties = context.getBean(IdentityRestClientProperties.class);
             assertThat(properties.getConnectTimeout()).isEqualTo(Duration.ofSeconds(5));
@@ -45,7 +45,7 @@ class IdentityRestClientTimeoutTest {
     }
 
     @Test
-    void timeoutsBindFromDurationFormat() {
+    void bindTimeouts_whenDurationStringsAreConfigured_usesTheirValues() {
         contextRunner
                 .withPropertyValues(
                         PREFIX + ".connect-timeout=1500ms",
@@ -58,7 +58,7 @@ class IdentityRestClientTimeoutTest {
     }
 
     @Test
-    void failsStartup_whenConnectTimeoutIsNotPositive() {
+    void configureClient_whenConnectTimeoutIsNotPositive_failsStartup() {
         contextRunner
                 .withPropertyValues(PREFIX + ".connect-timeout=0s")
                 .run(context -> {
@@ -70,7 +70,7 @@ class IdentityRestClientTimeoutTest {
     }
 
     @Test
-    void failsStartup_whenReadTimeoutIsNotPositive() {
+    void configureClient_whenReadTimeoutIsNotPositive_failsStartup() {
         contextRunner
                 .withPropertyValues(PREFIX + ".read-timeout=0s")
                 .run(context -> {
@@ -82,7 +82,7 @@ class IdentityRestClientTimeoutTest {
     }
 
     @Test
-    void restCallAbortsWhenServerIsSlowerThanReadTimeout() throws IOException {
+    void call_whenServerExceedsReadTimeout_abortsTheRequest() throws IOException {
         // Server that accepts the connection but never responds within the read timeout window.
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {

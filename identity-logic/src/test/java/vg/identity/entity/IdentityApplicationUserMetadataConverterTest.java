@@ -27,7 +27,7 @@ class IdentityApplicationUserMetadataConverterTest {
     private IdentityApplicationUserMetadataConverter converter;
 
     @Test
-    void convertToDatabaseColumn_serializesTheTypedMetadataBeforeEncryptingIt() throws JacksonException {
+    void convertToDatabaseColumn_whenTypedMetadataIsProvided_serializesBeforeEncrypting() throws JacksonException {
         var metadata = new IdentityApplicationUserMetadata(new int[]{0});
         var encryptedMetadata = new byte[]{1, 2, 3};
         when(objectMapper.writeValueAsString(metadata)).thenReturn("{\"f\":[0]}");
@@ -40,7 +40,7 @@ class IdentityApplicationUserMetadataConverterTest {
     }
 
     @Test
-    void convertToEntityAttribute_decryptsAndDeserializesTheTypedMetadata() throws JacksonException {
+    void convertToEntityAttribute_whenEncryptedMetadataIsProvided_decryptsBeforeDeserializing() throws JacksonException {
         var encryptedMetadata = new byte[]{1, 2, 3};
         var metadata = new IdentityApplicationUserMetadata(new int[]{0});
         when(encryptionService.decode(encryptedMetadata)).thenReturn("{\"f\":[0]}");

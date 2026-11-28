@@ -59,7 +59,7 @@ class ApplicationDialogsUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void botCreation_closesDraftBeforeHandingTheCreatedEntityToNavigation() {
+    void createBot_whenDraftSaves_closesDialogBeforeNavigatingToCreatedBot() {
         when(applications.createTelegramBotApplication(any(), anyString(), any())).thenReturn(app);
         dialogs.openTelegramBotForm(IdentityWorkspace.builder().uniqueId(new UniqueId(7L)).build());
         find(TextField.class).single().setValue("Bot");
@@ -70,7 +70,7 @@ class ApplicationDialogsUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void keyIssuance_fromRevokedOnlyList_requestsSizingForNewActionAndKeepsOneTimeResult() {
+    void generateKey_whenOnlyRevokedKeysExist_resizesTheGridAndKeepsTheOneTimeResult() {
         when(checker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
         var issued = mock(IssuedIdentityApiKey.class);
         when(issued.value()).thenReturn("non-authenticating-test-value");
@@ -109,7 +109,7 @@ class ApplicationDialogsUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void keyRevocation_requiresConfirmationAndReportsFailureInsideTheTab() {
+    void revokeKey_whenConfirmedWriteFails_showsFailureInsideTheTab() {
         when(checker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
         var key = mock(IdentityApiKey.class);
         when(key.id()).thenReturn(UUID.randomUUID());
@@ -129,7 +129,7 @@ class ApplicationDialogsUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void readOnlyTab_hasNoMutationOrDuplicateRefreshControls() {
+    void renderKeys_whenReadOnly_omitsMutationControlsAndDuplicateRefresh() {
         when(checker.hasAuthority(app.getUniqueId(), Permission.App.READ)).thenReturn(true);
         when(keys.findForApplication(app.getUniqueId())).thenReturn(List.of(mock(IdentityApiKey.class)));
         panel.refresh(app);
@@ -143,7 +143,7 @@ class ApplicationDialogsUnitTest extends BrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void emptyKeyList_showsGenerateAndActionsAccordingToWritePermission(boolean canWrite) {
+    void renderKeys_whenListIsEmpty_showsCommandsAndActionsAccordingToWritePermission(boolean canWrite) {
         when(checker.hasAuthority(app.getUniqueId(), Permission.App.READ)).thenReturn(true);
         when(checker.hasAuthority(app.getUniqueId(), Permission.App.UPDATE)).thenReturn(canWrite);
         when(keys.findForApplication(app.getUniqueId())).thenReturn(List.of());
@@ -156,7 +156,7 @@ class ApplicationDialogsUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void permissionLoss_clearsRowsAndHidesCommandsWithoutReadingKeys() {
+    void refreshKeys_whenReadPermissionIsLost_clearsRowsAndCommandsWithoutQuerying() {
         when(checker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
         when(keys.findForApplication(any())).thenReturn(List.of(mock(IdentityApiKey.class)));
         panel.refresh(app);
@@ -170,7 +170,7 @@ class ApplicationDialogsUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void revokeCancellation_doesNotMutateAndSuccessfulConfirmationReloadsMetadata() {
+    void revokeKey_whenCancelledThenConfirmed_writesOnlyAfterConfirmationAndReloadsMetadata() {
         when(checker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
         var key = mock(IdentityApiKey.class);
         when(key.id()).thenReturn(UUID.randomUUID());
@@ -190,7 +190,7 @@ class ApplicationDialogsUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void generateAfterPermissionLoss_rechecksEligibilityWithoutOpeningADraft() {
+    void generateKey_whenWritePermissionIsLost_rechecksEligibilityWithoutOpeningDraft() {
         when(checker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
         panel.refresh(app);
         var generate = find(Button.class).all().stream()

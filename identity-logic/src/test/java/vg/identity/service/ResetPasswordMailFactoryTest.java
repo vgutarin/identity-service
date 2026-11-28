@@ -11,7 +11,7 @@ class ResetPasswordMailFactoryTest {
     private final ResetPasswordMailFactory factory = new ResetPasswordMailFactory();
 
     @Test
-    void create_buildsBilingualHtmlEmailWithSubstitutedResetLink() {
+    void create_whenResetLinkIsProvided_substitutesItInBilingualHtml() {
         var email = factory.create("john@example.com", URI.create("https://id.example.com/reset/password/42_secret"));
 
         assertThat(email.to()).containsExactly("john@example.com");
@@ -29,7 +29,7 @@ class ResetPasswordMailFactoryTest {
     }
 
     @Test
-    void create_escapesHtmlSensitiveCharactersInTheLink() {
+    void create_whenLinkContainsHtmlSensitiveCharacters_escapesThem() {
         var email = factory.create("john@example.com", URI.create("https://id.example.com/reset?a=1&b=2"));
 
         // The ampersand from the URL must be HTML-attribute-escaped in the href.

@@ -3,6 +3,8 @@ package vg.identity.service;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -31,6 +33,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -88,7 +91,7 @@ class IdentityActionTokenServiceTest {
     }
 
     @Test
-    void confirm_issuesOpaqueActionKeyAndPersistsOnlyItsHash() {
+    void confirm_whenIssuingAnActionKey_returnsOpaqueKeyAndPersistsOnlyItsHash() {
         var channel = emailChannel(7L, "john@example.com");
         var entity = new AtomicReference<IdentityActionTokenEntity>();
         when(actionTokenRepository.existsByActionTypeAndIdentityUserChannelUniqueIdAndCreatedAtGreaterThanEqual(
@@ -229,7 +232,7 @@ class IdentityActionTokenServiceTest {
     }
 
     @Test
-    void findConfirmEmailActionForUpdate_verifiesSecretAfterLocking() {
+    void findConfirmEmailActionForUpdate_whenActionExists_verifiesSecretAfterLocking() {
         var token = token(7L, IdentityActionType.CONFIRM_EMAIL);
         token.setIdentityUserChannel(IdentityUserChannelEntity.builder().channelType(IdentityChannelType.EMAIL).build());
         when(actionTokenRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(token));
@@ -295,8 +298,8 @@ class IdentityActionTokenServiceTest {
         var user = IdentityUserEntity.builder().uniqueId(17L).build();
         user.setPrincipal(IdentityPrincipalEntity.builder().uniqueId(17L).build());
         when(telegramBotLookupService.findTelegramBotByUsername("Identityvgbot")).thenReturn(telegramBot());
-        when(channelRepository.existsByIdentityUserUniqueIdAndChannelType(17L, IdentityChannelType.TELEGRAM_USER))
-                .thenReturn(true);
+        when(channelRepository.findAccountChannelsForBinding(17L)).thenReturn(List.of(
+                IdentityUserChannelEntity.builder().channelType(IdentityChannelType.TELEGRAM_USER).build()));
 
         assertThat(service.createBindTelegramUrlIfTelegramIsMissing(user)).isNull();
 
@@ -308,7 +311,6 @@ class IdentityActionTokenServiceTest {
         var user = IdentityUserEntity.builder().uniqueId(17L).build();
         user.setPrincipal(IdentityPrincipalEntity.builder().uniqueId(17L).build());
         when(telegramBotLookupService.findTelegramBotByUsername("Identityvgbot")).thenReturn(telegramBot());
-        when(channelRepository.existsByIdentityUserUniqueIdAndChannelType(17L, IdentityChannelType.TELEGRAM_USER)).thenReturn(false);
         when(objectMapper.writeValueAsString(new TelegramBotToConfirm("Identityvgbot"))).thenReturn("{}");
         var savedAction = new AtomicReference<IdentityActionTokenEntity>();
         when(actionTokenRepository.save(any(IdentityActionTokenEntity.class))).thenAnswer(invocation -> {
@@ -329,6 +331,43 @@ class IdentityActionTokenServiceTest {
         assertThat(savedAction.get().getExpireAt()).isEqualTo(clock.instant().plus(Duration.ofHours(2)));
         assertThat(savedAction.get().getSecretHash()).hasSize(32);
         assertThat(url.toString()).matches("https://t\\.me/identityvgbot\\?startapp=7_[A-Za-z0-9_-]{43}");
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {120, 3600})
+    void issueSelfServiceBindingLink_whenLifetimeIsConfigured_capsLifetimeAndStoresOnlySecretHash(long configuredSeconds) {
+        properties.setExpiresIn(Duration.ofSeconds(configuredSeconds));
+        var principal = IdentityPrincipalEntity.builder().uniqueId(17L).build();
+        var user = IdentityUserEntity.builder().uniqueId(17L).principal(principal).version(4).build();
+        when(objectMapper.writeValueAsString(new TelegramBotToConfirm("Identityvgbot", 4))).thenReturn("fixture-payload");
+        var record = new AtomicReference<IdentityActionTokenEntity>();
+        when(actionTokenRepository.save(any(IdentityActionTokenEntity.class))).thenAnswer(invocation -> {
+            var action = invocation.getArgument(0, IdentityActionTokenEntity.class);
+            action.setId(7L);
+            record.set(action);
+            return action;
+        });
+
+        var link = service.issueSelfServiceBindingLink(user, telegramBot());
+
+        var secret = link.uri().getQuery().substring("startapp=7_".length());
+        assertThat(record.get().getSecretHash()).containsExactly(OpaqueKey.sha256(Base64.getUrlDecoder().decode(secret)));
+        assertThat(record.get().getPayload()).isEqualTo("fixture-payload");
+        assertThat(link.expiresAt()).isEqualTo(clock.instant().plusSeconds(Math.min(600, configuredSeconds)));
+        assertThat(record.get().getExpireAt()).isEqualTo(link.expiresAt());
+        assertThat(link.toString()).doesNotContain(secret);
+        verify(actionTokenRepository).deleteForPrincipalAndType(17L, IdentityActionType.BIND_TELEGRAM);
+    }
+
+    @Test
+    void findBindTelegramActionForUpdate_whenMatchingTokenHasExpired_rejectsIt() {
+        var token = token(7L, IdentityActionType.BIND_TELEGRAM);
+        token.setExpireAt(clock.instant());
+        token.setPrincipalType(IdentityInternalPrincipalType.USER);
+        token.setPrincipal(IdentityPrincipalEntity.builder().uniqueId(17L).build());
+        when(actionTokenRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(token));
+
+        assertThat(service.findBindTelegramActionForUpdate(actionKey(7L), 17L)).isNull();
     }
 
     @Test

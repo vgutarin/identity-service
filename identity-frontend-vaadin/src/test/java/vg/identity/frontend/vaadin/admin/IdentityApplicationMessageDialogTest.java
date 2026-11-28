@@ -84,7 +84,7 @@ class IdentityApplicationMessageDialogTest extends BrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"literal-text", "unicode-limit"})
-    void correctingInvalidText_clearsItsErrorWithoutSubmittingOrChangingTheContent(String value) {
+    void editMessage_whenInvalidTextIsCorrected_clearsItsErrorWithoutSubmittingOrChangingContent(String value) {
         test(button("submit")).click();
         field().setValue(" \n\t");
         assertThat(field().isInvalid()).isTrue();

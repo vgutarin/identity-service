@@ -43,7 +43,7 @@ class TelegramWebhookRegistrationServiceTest {
     }
 
     @Test
-    void scheduleRegistration_enqueuesApplicationIdWithoutCallingTelegram() {
+    void scheduleRegistration_whenApplicationIdIsProvided_enqueuesItWithoutCallingTelegram() {
         when(secretService.isEnabled()).thenReturn(true);
         service.scheduleRegistration(APPLICATION_ID);
         verify(commandService).enqueueTelegramWebhook(command());
@@ -63,7 +63,7 @@ class TelegramWebhookRegistrationServiceTest {
     }
 
     @Test
-    void register_loadsTheCurrentTokenAndUsesBotBoundSecret() throws Exception {
+    void register_whenApplicationHasCurrentCredentials_loadsCurrentTokenAndUsesBotBoundSecret() throws Exception {
         loadBot(bot(100L, "latest-token"));
         when(secretService.isEnabled()).thenReturn(true);
         when(secretService.secretFor(APPLICATION_ID, 100L)).thenReturn("derived-secret");
@@ -72,7 +72,7 @@ class TelegramWebhookRegistrationServiceTest {
     }
 
     @Test
-    void register_usesTheCurrentBotIdAndCredentials() throws Exception {
+    void register_whenBotIdAndCredentialsAreStored_usesTheCurrentValues() throws Exception {
         loadBot(bot(101L, "new-bot-token"));
         when(secretService.isEnabled()).thenReturn(true);
         when(secretService.secretFor(APPLICATION_ID, 101L)).thenReturn("new-bot-secret");
@@ -152,7 +152,7 @@ class TelegramWebhookRegistrationServiceTest {
     }
 
     @Test
-    void reregisterAll_backfillsMissingBotIdBeforeRegistering() throws Exception {
+    void reregisterAll_whenStoredBotIdIsMissing_backfillsItBeforeRegistration() throws Exception {
         var application = application();
         var legacyBot = bot(null, "token");
         var validatedBot = bot(100L, "token");

@@ -46,7 +46,7 @@ class TelegramWebhookAdministrationIntegrationTest extends BaseIntegrationTest {
     @MockitoBean private TelegramApiClient client;
 
     @Test
-    void inspection_requiresReadAndMutationRequiresUpdate(CapturedOutput output) {
+    void authorizeWebhookAdministration_whenCallerHasReadOrUpdatePermissions_gatesInspectionAndMutationSeparately(CapturedOutput output) {
         var user = createIdentityUser("webhook-admin");
         var workspace = createWorkspace();
         var application = createApplication(workspace, "{\"telegramBotId\":100,\"token\":\"test-token\"}");

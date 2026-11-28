@@ -143,7 +143,7 @@ class TelegramServiceTest {
     }
 
     @Test
-    void getBotUser_returnsTheValidatedStableId() {
+    void getBotUser_whenTelegramReturnsValidBot_returnsItsStableId() {
         when(telegramApiClient.getMe("123456:token")).thenReturn(successfulResponse("test_bot", true));
         assertThat(service.getBotUser(telegramBot("123456:token")).id()).isEqualTo(123456L);
     }
@@ -190,7 +190,7 @@ class TelegramServiceTest {
     }
 
     @Test
-    void getWebhookUrl_returnsEmptyOrConfiguredUrlWithoutExposingOtherFields() {
+    void getWebhookUrl_whenTelegramReturnsWebhookInfo_extractsOnlyTheUrlIncludingEmpty() {
         when(telegramApiClient.getWebhookInfo("123456:token")).thenReturn(
                 TelegramApiClient.GetWebhookInfoResponse.builder().ok(true)
                         .result(TelegramApiClient.WebhookInfo.builder().url("").build()).build(),
@@ -201,7 +201,7 @@ class TelegramServiceTest {
     }
 
     @Test
-    void getWebhookUrl_rejectsMissingAndUnsuccessfulResponses() {
+    void getWebhookUrl_whenResponseIsMissingOrUnsuccessful_rejectsIt() {
         when(telegramApiClient.getWebhookInfo("123456:token")).thenReturn(null,
                 TelegramApiClient.GetWebhookInfoResponse.builder().ok(false).build(),
                 TelegramApiClient.GetWebhookInfoResponse.builder().ok(true).build(),
@@ -214,7 +214,7 @@ class TelegramServiceTest {
     }
 
     @Test
-    void getWebhookUrl_sanitizesTransportErrors() {
+    void getWebhookUrl_whenTransportFails_sanitizesTheError() {
         when(telegramApiClient.getWebhookInfo("123456:token"))
                 .thenThrow(new RestClientException("url contains 123456:token"));
         assertThatThrownBy(() -> service.getWebhookUrl(telegramBot("123456:token")))

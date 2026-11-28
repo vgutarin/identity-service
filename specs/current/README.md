@@ -6,6 +6,7 @@
 - [Application messaging](logic/application-messaging.md)
 - [Administration UI](ui/administration.md)
 - [Authentication UI](ui/authentication.md)
+- [Profile UI](ui/profile.md)
 - [Shared UI standard](ui/ui-consistency.md)
 - [Configuration](engineering/configuration.md)
 - [Engineering notes](engineering/engineering-notes.md)

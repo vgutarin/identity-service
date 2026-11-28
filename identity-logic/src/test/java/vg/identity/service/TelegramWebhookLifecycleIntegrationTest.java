@@ -41,7 +41,7 @@ class TelegramWebhookLifecycleIntegrationTest extends BaseIntegrationTest {
     @MockitoBean private TelegramApiClient telegramApiClient;
 
     @Test
-    void create_savesValidatedBotAndIdentifierOnlyCommand_thenWorkerSetsWebhook() throws Exception {
+    void create_whenBotIsValid_savesBotAndQueuesIdentifierForWebhookRegistration() throws Exception {
         var application = createBot("current-token", 100L);
         var stored = applicationRepository.findById(application.getUniqueId()).orElseThrow();
         assertThat(objectMapper.readValue(stored.getPayload(), TelegramBot.class).telegramBotId()).isEqualTo(100L);
@@ -62,7 +62,7 @@ class TelegramWebhookLifecycleIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void create_andEnqueue_rollBackTogether() {
+    void create_whenTransactionRollsBack_discardsBothApplicationAndRegistrationCommand() {
         var workspaceId = adminWorkspace();
         validToken("token", 100L);
         assertThatThrownBy(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
@@ -74,7 +74,7 @@ class TelegramWebhookLifecycleIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void update_sameBotTokenRotation_skipsCleanupAndWorkerLoadsLatestToken() throws Exception {
+    void update_whenTokenRotatesForSameBot_skipsCleanupAndRegistersWithLatestToken() throws Exception {
         var application = createBot("revoked-token", 100L);
         validToken("new-token", 100L);
         applicationService.updateTelegramBotApplication(application.getUniqueId(), application.getVersion(), "rotated", bot("new-token"));
@@ -88,7 +88,7 @@ class TelegramWebhookLifecycleIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void update_differentBotWithRevokedOldToken_bothQueuedCommandsConfigureCurrentBot() throws Exception {
+    void update_whenDifferentBotReplacesRevokedToken_configuresCurrentBotFromBothCommands() throws Exception {
         var application = createBot("revoked-token", 100L);
         var oldSecret = secretService.secretFor(application.getUniqueId(), 100L);
         validToken("replacement-token", 101L);
@@ -110,7 +110,7 @@ class TelegramWebhookLifecycleIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void update_differentBotWithNon401CleanupFailure_keepsOldConfigurationAndDoesNotEnqueue() throws Exception {
+    void update_whenPreviousBotCleanupFailsWithoutUnauthorized_keepsConfigurationWithoutEnqueuing() throws Exception {
         var application = createBot("old-token", 100L);
         validToken("replacement-token", 101L);
         when(telegramApiClient.deleteWebhook("old-token"))
@@ -125,7 +125,7 @@ class TelegramWebhookLifecycleIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void update_previousBotWithoutId_skipsCleanupAndPersistsNewValidatedId() throws Exception {
+    void update_whenPreviousBotHasNoId_skipsCleanupAndStoresNewValidatedId() throws Exception {
         var application = createBot("legacy-token", 100L);
         var stored = applicationRepository.findById(application.getUniqueId()).orElseThrow();
         stored.setPayload("{\"token\":\"legacy-token\"}");
@@ -139,7 +139,7 @@ class TelegramWebhookLifecycleIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void delete_botWithoutId_removesApplicationWithoutCallingTelegram() {
+    void delete_whenBotHasNoId_removesApplicationWithoutCallingTelegram() {
         var application = createBot("legacy-token", 100L);
         var stored = applicationRepository.findById(application.getUniqueId()).orElseThrow();
         stored.setPayload("{\"token\":\"legacy-token\"}");
@@ -152,7 +152,7 @@ class TelegramWebhookLifecycleIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void reregisterAll_backfillsLegacyBotIdAndSetsBotBoundSecret() throws Exception {
+    void reregisterAll_whenLegacyBotHasNoId_backfillsIdAndSetsBotBoundSecret() throws Exception {
         var application = createBot("legacy-token", 100L);
         var stored = applicationRepository.findById(application.getUniqueId()).orElseThrow();
         stored.setPayload("{\"token\":\"legacy-token\"}");
@@ -186,7 +186,7 @@ class TelegramWebhookLifecycleIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void setupFailure_marksCommandFailedWithoutPersistingTokenOrUrl() {
+    void register_whenWebhookSetupFails_marksCommandFailedWithoutStoringTokenOrUrl() {
         createBot("current-token", 100L);
         when(telegramApiClient.setWebhook(eq("current-token"), anyString(), anyString()))
                 .thenThrow(new HttpClientErrorException(HttpStatus.UNAUTHORIZED, "https://api.telegram.org/botcurrent-token/setWebhook"));
@@ -199,7 +199,7 @@ class TelegramWebhookLifecycleIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void queuedSetup_afterApplicationDeletion_doesNothing() throws Exception {
+    void register_whenQueuedApplicationWasDeleted_skipsWebhookSetup() throws Exception {
         var application = createBot("token", 100L);
         var command = objectMapper.readValue(commandRepository.findAll().getFirst().getPayload(), SetTelegramWebhookCommand.class);
         applicationRepository.deleteById(application.getUniqueId().getLongValue());

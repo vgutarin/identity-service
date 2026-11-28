@@ -19,7 +19,7 @@ class PrincipalJsonRoundTripTest {
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Test
-    void applicationUserPrincipal_serializesIdentifierAsStringAndRoundTrips() {
+    void serialize_whenApplicationUserPrincipalHasAnIdentifier_writesTheStringIdAndRoundTrips() {
         var original = IdentityApplicationUserPrincipal.builder()
                 .userUniqueId(new UniqueId(42L))
                 .name("Ada Lovelace")
@@ -38,7 +38,7 @@ class PrincipalJsonRoundTripTest {
     }
 
     @Test
-    void applicationUserPrincipal_preConsentSerializesNullIdentifier() {
+    void serialize_whenApplicationUserPrincipalIsProvisional_writesANullIdentifier() {
         var provisional = IdentityApplicationUserPrincipal.builder()
                 .name("Ada Lovelace")
                 .consentGiven(false)
@@ -54,7 +54,7 @@ class PrincipalJsonRoundTripTest {
     }
 
     @Test
-    void applicationPrincipal_serializesUniqueIdsAndUriAsStringsAndRoundTrips() {
+    void serialize_whenApplicationPrincipalHasIdentifiersAndUri_writesStringsAndRoundTrips() {
         var original = new IdentityApplicationPrincipal(
                 new UniqueId(7L),
                 new UniqueId(3L),

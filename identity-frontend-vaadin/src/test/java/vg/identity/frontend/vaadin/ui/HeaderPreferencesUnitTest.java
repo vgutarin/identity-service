@@ -32,7 +32,7 @@ class HeaderPreferencesUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void compactLanguage_hasAnAccessibleNameAndKeepsPublicPresentationSeparate() {
+    void renderLanguagePicker_whenUsedInHeader_hasAnAccessibleNameAndKeepsPublicPresentationSeparate() {
         when(localization.getProvidedLocales()).thenReturn(List.of(Locale.ENGLISH, Locale.forLanguageTag("uk-UA")));
         when(localization.getCurrentLocale()).thenReturn(Locale.ENGLISH);
         var compact = LocalePicker.compact(localization);
@@ -48,7 +48,7 @@ class HeaderPreferencesUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void themeSelection_appliesImmediatelyAndRestoresTheSessionChoice() {
+    void selectTheme_whenChoiceChanges_appliesImmediatelyAndRestoresTheSessionChoice() {
         var ui = UI.getCurrent();
         var picker = new ThemePicker(localization);
         ui.add(picker);

@@ -39,5 +39,6 @@ Focus goes to the consent checkbox, terminal greeting, or Retry as each state ap
 ## Related contracts
 
 - [Authentication and recovery](../logic/authentication-and-recovery.md).
+- [Profile UI](profile.md) describes how signed-in users request a Telegram link.
 - [Public journey tests](../../../identity-frontend-vaadin/src/test/java/vg/identity/frontend/vaadin/auth/)
   and [shared form tests](../../../identity-frontend-vaadin/src/test/java/vg/identity/frontend/vaadin/ui/).

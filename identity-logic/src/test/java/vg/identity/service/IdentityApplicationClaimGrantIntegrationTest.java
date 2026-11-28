@@ -27,7 +27,7 @@ class IdentityApplicationClaimGrantIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(username = ADMIN, roles = "USER")
-    void manageClaims_forNonmemberAcrossWorkspaceBoundary_doesNotCreateMembership() {
+    void manageClaims_whenTargetIsANonmemberOfAnotherWorkspace_doesNotCreateMembership() {
         var admin = createIdentityUser(ADMIN);
         var workspace = createWorkspace();
         var application = createApplication(workspace);
@@ -52,7 +52,7 @@ class IdentityApplicationClaimGrantIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(username = ADMIN, roles = "USER")
-    void grantClaim_normalizesTheClaimBeforeInterningAndReferencingIt() {
+    void grantClaim_whenClaimNeedsNormalization_normalizesBeforeInterningAndReferencing() {
         var admin = createIdentityUser(ADMIN);
         var workspace = createWorkspace();
         var application = createApplication(workspace);
@@ -77,7 +77,7 @@ class IdentityApplicationClaimGrantIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(username = ADMIN, roles = "USER")
-    void findClaimsByScope_groupsAllClaimsUnderTheirScopes() {
+    void findClaimsByScope_whenUserHasClaimsInMultipleScopes_groupsThemByScope() {
         var admin = createIdentityUser(ADMIN);
         var workspace = createWorkspace();
         var application = createApplication(workspace);

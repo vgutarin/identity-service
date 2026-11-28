@@ -39,7 +39,7 @@ class MainViewShellUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void ownerShell_localizesDrawerAndMatchesTheWorkspacesJourneyWithoutChangingItsLink() {
+    void renderShell_whenUserIsOwner_localizesDrawerAndHighlightsWorkspacesWithoutChangingItsLink() {
         when(authentication.hasRole(Role.OWNER)).thenReturn(true);
         var shell = new MainView(localization, authentication);
         com.vaadin.flow.component.UI.getCurrent().add(shell);
@@ -54,7 +54,7 @@ class MainViewShellUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void nonOwnerShell_doesNotAddAnAdministrationSectionOrItsMatchingAliases() {
+    void renderShell_whenUserIsNotOwner_omitsAdministrationAndMatchingAliases() {
         var shell = new MainView(localization, authentication);
         com.vaadin.flow.component.UI.getCurrent().add(shell);
 

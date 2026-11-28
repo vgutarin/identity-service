@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class IdentityApiKeyServicePermissionIntegrationTest extends BaseIntegrationTest {
 
     @Test
-    void publicMethods_haveExpectedSecurityConfiguration() {
+    void checkAuthorization_whenInspectingPublicMethods_findsExpectedSecurityConfiguration() {
         var expectedExpressions = Map.of(
                 "issueForApplication(UniqueId, String, Instant)", "@authorityChecker.hasAuthority(#applicationUniqueId, '" + Permission.App.UPDATE + "')",
                 "findForApplication(UniqueId)", "@authorityChecker.hasAuthority(#applicationUniqueId, '" + Permission.App.READ + "')",

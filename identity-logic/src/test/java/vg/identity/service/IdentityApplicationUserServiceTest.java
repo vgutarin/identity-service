@@ -61,7 +61,7 @@ class IdentityApplicationUserServiceTest {
     }
 
     @Test
-    void telegramPhoneDisclosure_setsAndClearsTheCompactMetadataFlag() throws Exception {
+    void updateTelegramPhoneDisclosure_whenEnabledThenDisabled_setsAndClearsTheCompactFlag() throws Exception {
         var membership = IdentityApplicationUserEntity.builder()
                 .metadata(IdentityApplicationUserMetadata.empty())
                 .build();

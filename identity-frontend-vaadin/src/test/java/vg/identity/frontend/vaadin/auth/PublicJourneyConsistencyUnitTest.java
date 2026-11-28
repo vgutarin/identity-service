@@ -7,6 +7,7 @@ import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.router.BeforeEnterEvent;
@@ -26,6 +27,9 @@ import vg.identity.model.IdentityAction;
 import vg.identity.service.IdentityActionTokenProcessorService;
 import vg.identity.service.IdentityActionTokenService;
 import vg.identity.service.TelegramLoginService;
+import vg.unique.id.model.UniqueId;
+
+import java.net.URI;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
@@ -46,7 +50,7 @@ class PublicJourneyConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void login_suppliesLocalizedNativeValidationAndRevealWithoutChangingSubmission() {
+    void renderLogin_whenPasswordFieldIsShown_localizesNativeValidationAndRevealWithoutChangingSubmission() {
         UI.getCurrent().add(new LoginView(localization));
         var login = find(com.vaadin.flow.component.login.LoginForm.class).single();
 
@@ -63,7 +67,7 @@ class PublicJourneyConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void login_refreshesItsNativeTranslationsOnRouteEntry() {
+    void beforeEnter_whenLoginLocaleChanges_refreshesNativeTranslations() {
         var view = new LoginView(localization);
         UI.getCurrent().add(view);
         when(localization.i18n("login.error.usernameRequired")).thenReturn("Selected-language username error");
@@ -82,7 +86,7 @@ class PublicJourneyConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void emailConsent_onlyPositiveClientInputAdvancesToCredentialsWithoutProvisioning() {
+    void changeEmailConsent_whenClientChecksConsent_advancesToCredentialsWithoutProvisioning() {
         openEmailConsent();
         var consent = find(Checkbox.class).single();
         consent.setValue(true);
@@ -94,7 +98,7 @@ class PublicJourneyConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void failedEmailProvisioning_retainsTheDraftThenExplicitRetryFocusesCompletion() {
+    void provisionUser_whenEmailProvisioningFails_retainsDraftAndFocusesCompletionOnRetry() {
         openEmailConsent();
         clientCheck(find(Checkbox.class).single());
         when(localization.i18n(any(Exception.class))).thenReturn("Safe failure");
@@ -133,7 +137,29 @@ class PublicJourneyConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void telegramConsent_ignoresProgrammaticBindingAndPreservesThePositiveTransition() {
+    void beforeEnter_whenConfirmingEmailForAnExistingAccount_showsTelegramLink() {
+        var view = new IdentityUserEmailVerificationView(tokens, processor, localization);
+        UI.getCurrent().add(view);
+        var event = mock(BeforeEnterEvent.class);
+        when(event.getRouteParameters()).thenReturn(new RouteParameters("id", "fixture-action"));
+        when(tokens.findConfirmEmailActionInfo("fixture-action")).thenReturn(IdentityAction.ConfirmEmailInfo.builder()
+                .actionKey("fixture-action").personalInformationConsentGiven(true)
+                .userUniqueId(new UniqueId(17L)).build());
+        var expected = URI.create("https://example.invalid/bind");
+        when(processor.confirmEmail("fixture-action")).thenReturn(
+                new IdentityActionTokenProcessorService.ConfirmationResult(true, expected));
+
+        view.beforeEnter(event);
+
+        assertThat(find(Span.class).all()).anyMatch(span -> span.getText().equals("email.verification.success"));
+        var link = find(Anchor.class).single();
+        assertThat(link.getText()).isEqualTo("email.verification.telegram.bind.link");
+        assertThat(link.getHref()).isEqualTo(expected.toString());
+        assertThat(link.getElement().getAttribute("target")).isEqualTo("_blank");
+    }
+
+    @Test
+    void changeTelegramConsent_whenProgrammaticAndClientEventsOccur_advancesOnlyOnPositiveClientInput() {
         var needsConsent = mock(TelegramLoginService.Result.class);
         when(needsConsent.outcome()).thenReturn(TelegramLoginService.Result.Outcome.CONSENT_REQUIRED);
         var needsCredentials = mock(TelegramLoginService.Result.class);
@@ -157,7 +183,7 @@ class PublicJourneyConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void telegramGreeting_focusesPersistentStatusAfterRemovingRetry() {
+    void authenticate_whenTelegramReturnsGreeting_focusesPersistentStatusAndHidesRetry() {
         var greeting = mock(TelegramLoginService.Result.class);
         when(greeting.outcome()).thenReturn(TelegramLoginService.Result.Outcome.GREETING);
         when(greeting.greetingName()).thenReturn("Fixture profile");
@@ -179,7 +205,7 @@ class PublicJourneyConsistencyUnitTest extends BrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void telegramConsentFailure_focusesRetryForNeutralOutcomeOrException(boolean exception) {
+    void submitTelegramConsent_whenAuthenticationFails_focusesRetry(boolean exception) {
         var needsConsent = mock(TelegramLoginService.Result.class);
         when(needsConsent.outcome()).thenReturn(TelegramLoginService.Result.Outcome.CONSENT_REQUIRED);
         when(telegram.login("fixture-init-data", false, null)).thenReturn(needsConsent);
@@ -213,7 +239,7 @@ class PublicJourneyConsistencyUnitTest extends BrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"", "invalid-email", "fixture@example.invalid"})
-    void recoveryCompletion_remainsNeutralWhenTheRequestIsBlankOrFails(String address) {
+    void submitRecovery_whenRequestIsBlankOrFails_keepsNeutralFeedback(String address) {
         if (!address.isBlank()) {
             doThrow(new IllegalStateException("private response")).when(tokens).requestPasswordReset(eq(address), any());
         }
@@ -241,7 +267,7 @@ class PublicJourneyConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void recoveryField_explainsFormatErrorsWithoutRequiringAnAddress() {
+    void editRecoveryEmail_whenNonblankAddressIsMalformed_explainsFormatErrorWithoutRequiringAnAddress() {
         UI.getCurrent().add(new PasswordRecoveryRequestView(tokens, localization));
 
         var email = find(com.vaadin.flow.component.textfield.EmailField.class).single();

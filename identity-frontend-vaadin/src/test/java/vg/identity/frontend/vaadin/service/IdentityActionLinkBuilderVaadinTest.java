@@ -46,13 +46,13 @@ class IdentityActionLinkBuilderVaadinTest {
     }
 
     @Test
-    void resetPasswordUri_buildsAbsoluteUrlFromRouteRegistry() {
+    void resetPasswordUri_whenRouteIsRegistered_buildsAnAbsoluteUrl() {
         assertThat(linkBuilder.resetPasswordUri("42_secret").toString())
                 .isEqualTo("https://test.example.com/reset/password/42_secret");
     }
 
     @Test
-    void confirmationEmailUri_buildsAbsoluteUrlFromRouteRegistry() {
+    void confirmationEmailUri_whenRouteIsRegistered_buildsAnAbsoluteUrl() {
         assertThat(linkBuilder.confirmationEmailUri("7_secret").toString())
                 .isEqualTo("https://test.example.com/verify/email/7_secret");
     }

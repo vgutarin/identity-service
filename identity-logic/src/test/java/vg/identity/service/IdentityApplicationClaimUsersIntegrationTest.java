@@ -53,7 +53,7 @@ class IdentityApplicationClaimUsersIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void appReadOnly_returnsDistinctMembersWithAnyScopeAndDecryptsTheirNames() {
+    void findUsersWithClaims_whenOnlyApplicationReadIsGranted_returnsDistinctMembersWithDecryptedNames() {
         assertThat(claims.findUsersWithClaims(app)).containsExactly(
                 IdentityApplicationClaimUser.builder().uniqueId(alice).displayName("alice-member").build(),
                 IdentityApplicationClaimUser.builder().uniqueId(carol).displayName("carol-feature-member").build());
@@ -62,7 +62,7 @@ class IdentityApplicationClaimUsersIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(username = "claims-viewer", roles = "OWNER")
-    void userRead_includesNonmembersAndIsolatesApplicationGrants() {
+    void findUsersWithClaims_whenUserReadIsAlsoGranted_includesNonmembersAndIsolatesApplicationGrants() {
         assertThat(claims.findUsersWithClaims(app)).extracting(IdentityApplicationClaimUser::uniqueId)
                 .containsExactly(alice, bob, carol);
         assertThat(claims.findUsersWithClaims(otherApp)).extracting(IdentityApplicationClaimUser::uniqueId)
@@ -70,14 +70,14 @@ class IdentityApplicationClaimUsersIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void withoutAppRead_deniesTheQuery() {
+    void findUsersWithClaims_whenApplicationReadIsMissing_deniesAccess() {
         roleAssignmentRepository.deleteAll();
 
         assertThatThrownBy(() -> claims.findUsersWithClaims(app)).isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
-    void firstGrantAndLastRevocation_addAndRemoveMemberFromResults() {
+    void findUsersWithClaims_whenFirstClaimIsGrantedAndLastIsRevoked_addsAndRemovesMemberFromResults() {
         claims.revokeClaim(app, carol, "features", "beta");
         assertThat(claims.findUsersWithClaims(app)).extracting(IdentityApplicationClaimUser::uniqueId).containsExactly(alice);
 

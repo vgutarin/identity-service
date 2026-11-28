@@ -13,10 +13,12 @@ import vg.identity.model.IdentityChannelType;
 import vg.identity.model.TelegramUserPrincipal;
 import vg.identity.model.UserProvisioningDetails;
 import vg.identity.repository.IdentityUserChannelRepository;
+import vg.identity.repository.IdentityUserRepository;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -31,6 +33,7 @@ class IdentityActionTokenProcessorServiceTest {
     private static final String ACTION_KEY = "7_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
     @Mock private IdentityUserChannelRepository channelRepository;
+    @Mock private IdentityUserRepository userRepository;
     @Mock private IdentityUserService userService;
     @Mock private IdentityUserChannelService channelService;
     @Mock private IdentityActionTokenService actionTokenService;
@@ -40,7 +43,7 @@ class IdentityActionTokenProcessorServiceTest {
     @BeforeEach
     void setUp() {
         service = new IdentityActionTokenProcessorService(
-                channelRepository, userService, channelService, actionTokenService, Clock.fixed(NOW, ZoneOffset.UTC)
+                channelRepository, userRepository, userService, channelService, actionTokenService, Clock.fixed(NOW, ZoneOffset.UTC)
         );
     }
 
@@ -48,6 +51,7 @@ class IdentityActionTokenProcessorServiceTest {
     void confirmEmail_whenPendingChannelExists_createsAndAttachesUserThenConsumesAction() {
         var channel = emailChannel(null);
         var user = user(17L);
+        when(userRepository.findByUniqueIdForUpdate(17L)).thenReturn(Optional.of(user));
         when(actionTokenService.findConfirmEmailActionForUpdate(ACTION_KEY)).thenReturn(verification(channel));
         when(userService.getOrCreateEntityForEmailChannel("john@example.com", null)).thenReturn(user);
 
@@ -65,6 +69,7 @@ class IdentityActionTokenProcessorServiceTest {
         var channel = emailChannel(null);
         var user = user(17L);
         var provisioning = new UserProvisioningDetails("John Doe", "Abcdefghi1", true);
+        when(userRepository.findByUniqueIdForUpdate(17L)).thenReturn(Optional.of(user));
         when(actionTokenService.findConfirmEmailActionForUpdate(ACTION_KEY)).thenReturn(verification(channel));
         when(userService.getOrCreateEntityForEmailChannel("john@example.com", provisioning)).thenReturn(user);
 
@@ -78,6 +83,7 @@ class IdentityActionTokenProcessorServiceTest {
     void confirmEmail_whenEmailChannelAlreadyHasUser_reusesVerifiesAndConsumesItWithoutProvisioningAnother() {
         var user = user(17L);
         var channel = emailChannel(user);
+        when(userRepository.findByUniqueIdForUpdate(17L)).thenReturn(Optional.of(user));
         when(actionTokenService.findConfirmEmailActionForUpdate(ACTION_KEY)).thenReturn(verification(channel));
 
         assertThat(service.confirmEmail(ACTION_KEY).success()).isTrue();
@@ -100,6 +106,7 @@ class IdentityActionTokenProcessorServiceTest {
                 .consentToKeepPersonalDataAt(existingConsent)
                 .build();
         var channel = emailChannel(user);
+        when(userRepository.findByUniqueIdForUpdate(17L)).thenReturn(Optional.of(user));
         when(actionTokenService.findConfirmEmailActionForUpdate(ACTION_KEY)).thenReturn(verification(channel));
 
         assertThat(service.confirmEmail(ACTION_KEY).success()).isTrue();
@@ -142,6 +149,7 @@ class IdentityActionTokenProcessorServiceTest {
         var user = user(17L);
         var telegram = TelegramUserPrincipal.builder().id(42L).build();
         var provisioning = new UserProvisioningDetails("John Doe", "Abcdefghi1", true);
+        when(userRepository.findByUniqueIdForUpdate(17L)).thenReturn(Optional.of(user));
         when(actionTokenService.findConfirmEmailActionForUpdate(ACTION_KEY)).thenReturn(verification(channel));
         when(channelService.findUserByTelegramId(42L)).thenReturn(null);
         when(userService.getOrCreateEntityForEmailChannel("john@example.com", provisioning)).thenReturn(user);

@@ -29,3 +29,8 @@ Define how to accept ordinary repeat delivery and new shares while rejecting old
 replayed after revocation. Verify new shares, replay after revoke, and rollback.
 [Current contact handling](logic/authentication-and-recovery.md#invariants-and-consistency) and
 [disclosure ADR](decisions/0001-telegram-shared-phone-disclosure.md).
+
+## Live Telegram profile linking
+
+Verify the handoff with a disposable account and a configured Telegram Mini App bot. Open the link
+from [My profile](ui/profile.md#link-telegram), finish linking in Telegram, and confirm that profile Refresh shows Linked.

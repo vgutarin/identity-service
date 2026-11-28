@@ -55,7 +55,7 @@ class LocalizationServiceTest {
     }
 
     @Test
-    void dateTimeConfiguration_localizesNativeFeedbackAndNamesWithoutReplacingConstraintsOrValue() {
+    void localizeDateTimePicker_whenLocaleChanges_updatesNamesAndFeedbackAndPreservesConstraintsAndValue() {
         var value = LocalDateTime.of(2027, 1, 2, 12, 30);
         var picker = new DateTimePicker(value);
         picker.setMin(value.minusDays(1));
@@ -75,7 +75,7 @@ class LocalizationServiceTest {
     }
 
     @Test
-    void dateTimeValidation_explainsRequiredAndIncompleteInputAndAcceptsCorrection() {
+    void validateDateTimePicker_whenValueIsMissingOrIncomplete_explainsErrorsAndAcceptsCorrection() {
         var picker = service.newDateTimePicker("Date and time");
         picker.setRequiredIndicatorVisible(true);
         assertThat(picker.getDefaultValidator().apply(null, null).getErrorMessage())

@@ -65,7 +65,7 @@ class IdentityWorkspaceApplicationsTabUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void edit_prefillsStoredTokenMaskedWithNativeRevealAndAutocompleteDisabled() {
+    void openEdit_whenStoredTokenExists_prefillsMaskedTokenWithNativeRevealAndNoAutocomplete() {
         openEdit();
 
         assertThat(token().getValue()).isEqualTo("stored-test-token");
@@ -77,7 +77,7 @@ class IdentityWorkspaceApplicationsTabUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void edit_renameSavesUnchangedToken() {
+    void saveEdit_whenOnlyNameChanges_preservesTheStoredToken() {
         openEdit();
         find(TextField.class).single().setValue("Renamed bot");
 
@@ -88,7 +88,7 @@ class IdentityWorkspaceApplicationsTabUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void edit_replacementSavesNewToken() {
+    void saveEdit_whenTokenChanges_savesTheReplacement() {
         openEdit();
         token().setValue("replacement-test-token");
 
@@ -99,7 +99,7 @@ class IdentityWorkspaceApplicationsTabUnitTest extends BrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
-    void edit_clearedTokenIsInvalidAndDoesNotSave(String value) {
+    void saveEdit_whenTokenIsCleared_showsValidationAndSkipsSave(String value) {
         openEdit();
         token().setValue(value);
 
@@ -111,7 +111,7 @@ class IdentityWorkspaceApplicationsTabUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void edit_cancelDoesNotSaveAndReopeningMasksTokenAgain() {
+    void cancelEdit_whenDraftWasChanged_skipsSaveAndMasksTokenOnReopen() {
         openEdit();
         token().getElement().setProperty("passwordVisible", true);
         token().setValue("unsaved-test-token");
@@ -129,7 +129,7 @@ class IdentityWorkspaceApplicationsTabUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void create_startsWithEmptyTokenWithoutLoadingStoredCredentials() {
+    void openCreate_whenAddingAnApplication_startsWithBlankTokenWithoutLoadingCredentials() {
         var add = find(Button.class, tab).all().stream().filter(button -> button.getText().equals("Add Telegram bot"))
                 .findFirst().orElseThrow();
 
@@ -143,7 +143,7 @@ class IdentityWorkspaceApplicationsTabUnitTest extends BrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    void edit_failedCredentialLoadDoesNotOpenDialogOrExposeException(boolean denied) {
+    void openEdit_whenCredentialReadFails_keepsDialogClosedAndHidesException(boolean denied) {
         when(applications.getById(APP)).thenThrow(denied
                 ? new AccessDeniedException("private-test-token") : new IllegalStateException("private-test-token"));
 
@@ -163,7 +163,7 @@ class IdentityWorkspaceApplicationsTabUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void edit_withoutUpdatePermission_doesNotLoadOrDecodeApplication() {
+    void openEdit_whenUpdatePermissionIsMissing_skipsLoadingAndDecodingApplication() {
         when(permissions.hasAuthority(APP, Permission.App.UPDATE)).thenReturn(false);
 
         dialogs.openEditForm(IdentityApplication.builder().uniqueId(APP).build());
@@ -175,7 +175,7 @@ class IdentityWorkspaceApplicationsTabUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void edit_malformedPayload_doesNotExposeParserDetailsOrOpenDialog() {
+    void openEdit_whenStoredPayloadIsMalformed_keepsDialogClosedAndHidesParserDetails() {
         when(applications.getById(APP)).thenReturn(IdentityApplication.builder().uniqueId(APP)
                 .name("Current bot").payload("malformed-test-payload").build());
         when(objectMapper.readValue("malformed-test-payload", TelegramBot.class))

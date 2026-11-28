@@ -99,7 +99,7 @@ class IdentityApplicationControllerTest {
     }
 
     @Test
-    void me_delegatesToEmbeddedApi() {
+    void me_whenCalled_delegatesToEmbeddedApi() {
         var applicationApi = Mockito.mock(IdentityApplicationApiService.class);
         var expected = new IdentityApplicationPrincipal(
                 new UniqueId(42L), new UniqueId(7L), "Orders", URI.create("https://example.test/app"));
@@ -172,7 +172,7 @@ class IdentityApplicationControllerTest {
     }
 
     @Test
-    void revokeTelegramPhone_delegatesToEmbeddedApi() {
+    void revokeTelegramPhone_whenCalled_delegatesToEmbeddedApi() {
         var applicationApi = Mockito.mock(IdentityApplicationApiService.class);
         var userUniqueId = new UniqueId(84L);
         var controller = new IdentityApplicationController(applicationApi);
@@ -184,7 +184,7 @@ class IdentityApplicationControllerTest {
     }
 
     @Test
-    void principal_usesDomainNativeNamesAndReservesPreferredLocaleAsAbsent() {
+    void serializePrincipal_whenIdentityFieldsAreSet_usesDomainNamesAndOmitsPreferredLocale() {
         var mapper = JsonMapper.builder().build();
 
         var established = IdentityApplicationUserPrincipal.builder().userUniqueId(new UniqueId(84L)).name("Ada").permissions(Set.of("orders.read")).consentGiven(true).build();
@@ -209,7 +209,7 @@ class IdentityApplicationControllerTest {
     }
 
     @Test
-    void principal_toleratesUnknownFutureClaims_soAddingOptionalFieldsDoesNotBreakConsumers() {
+    void deserializePrincipal_whenOptionalFutureClaimsArePresent_ignoresThemForCompatibility() {
         // Consumers read the principal through a mapper configured to ignore unknown properties (as Spring
         // Boot configures the rest client). A future version may add optional claims (e.g. locale) or other
         // fields; a consumer reading only the currently-defined fields must keep working (FR-016 / SC-007).

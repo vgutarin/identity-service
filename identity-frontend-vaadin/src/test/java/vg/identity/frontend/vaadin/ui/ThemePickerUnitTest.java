@@ -18,7 +18,7 @@ import static org.mockito.Mockito.when;
 class ThemePickerUnitTest extends BrowserlessTest {
     @ParameterizedTest
     @EnumSource(value = ColorScheme.Value.class, names = {"LIGHT_DARK", "LIGHT", "DARK"})
-    void choicesExposeOneRadioSelectionAndKeepItWhenReselected(ColorScheme.Value scheme) {
+    void selectTheme_whenCurrentOptionIsSelectedAgain_keepsOneCheckedRadioChoice(ColorScheme.Value scheme) {
         var localization = mock(LocalizationService.class);
         when(localization.i18n(anyString())).thenAnswer(call -> call.getArgument(0));
         var picker = new ThemePicker(localization);

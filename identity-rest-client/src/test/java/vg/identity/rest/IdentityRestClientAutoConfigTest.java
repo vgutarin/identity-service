@@ -18,7 +18,7 @@ class IdentityRestClientAutoConfigTest {
             .withConfiguration(AutoConfigurations.of(IdentityRestClientAutoConfig.class));
 
     @Test
-    void createsTypedClient_whenApiKeyIsConfigured() {
+    void configureClient_whenApiKeyIsConfigured_createsTypedClient() {
         contextRunner
                 .withPropertyValues(PREFIX + ".api-key=" + TEST_API_KEY)
                 .run(context -> {
@@ -28,7 +28,7 @@ class IdentityRestClientAutoConfigTest {
     }
 
     @Test
-    void failsStartup_whenApiKeyIsMissing() {
+    void configureClient_whenApiKeyIsMissing_failsStartup() {
         contextRunner.run(context -> {
             assertThat(context).hasFailed();
             assertThat(context.getStartupFailure())

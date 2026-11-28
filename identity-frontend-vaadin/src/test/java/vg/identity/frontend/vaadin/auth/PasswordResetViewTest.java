@@ -29,7 +29,7 @@ class PasswordResetViewTest extends SpringBrowserlessTest {
     private LocalizationService localization;
 
     @Test
-    void missingKey_showsLinkMissingAndOffersRequestNewLink() {
+    void beforeEnter_whenActionKeyIsMissing_offersToRequestANewLink() {
         navigate("reset/password", PasswordResetView.class);
 
         assertMessageShown("password.reset.link.missing");
@@ -37,7 +37,7 @@ class PasswordResetViewTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void invalidOrExpiredKey_showsInvalidMessageAndOffersRequestNewLink() {
+    void beforeEnter_whenActionKeyIsInvalidOrExpired_showsFeedbackAndOffersANewLink() {
         when(actionTokenService.findResetPasswordActionInfo(anyString())).thenReturn(null);
 
         navigate(PasswordResetView.class, Map.of(PasswordResetView.ID_PARAM, "3_badkey"));
@@ -47,7 +47,7 @@ class PasswordResetViewTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void validKey_rendersSetPasswordForm() {
+    void beforeEnter_whenActionKeyIsValid_rendersTheSetPasswordForm() {
         when(actionTokenService.findResetPasswordActionInfo(anyString()))
                 .thenReturn(new IdentityAction.ResetPasswordInfo("3_goodkey"));
 

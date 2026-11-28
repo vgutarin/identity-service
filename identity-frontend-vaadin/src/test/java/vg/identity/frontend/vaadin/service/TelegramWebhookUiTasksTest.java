@@ -18,7 +18,7 @@ class TelegramWebhookUiTasksTest {
     }
 
     @Test
-    void execute_capturesSubmittingCallerAndClearsAnEmptyWorkerContext() {
+    void execute_whenWorkerContextIsEmpty_propagatesCallerAndClearsContextAfterward() {
         var queue = new ArrayDeque<Runnable>();
         var tasks = new TelegramWebhookUiTasks(queue::add);
         var caller = UsernamePasswordAuthenticationToken.authenticated("caller", null, java.util.List.of());
@@ -34,7 +34,7 @@ class TelegramWebhookUiTasksTest {
     }
 
     @Test
-    void execute_restoresPreviousWorkerContextEvenOnFailure() {
+    void execute_whenTaskFails_restoresThePreviousWorkerContext() {
         var queue = new ArrayDeque<Runnable>();
         var tasks = new TelegramWebhookUiTasks(queue::add);
         var caller = UsernamePasswordAuthenticationToken.authenticated("caller", null, java.util.List.of());

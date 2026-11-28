@@ -67,7 +67,7 @@ class TelegramApiClientTest {
     }
 
     @Test
-    void setWebhook_postsTheCallbackSecretTokenAndConfiguredMaxConnections() {
+    void setWebhook_whenConfigurationIsProvided_postsCallbackSecretAndMaxConnections() {
         server.expect(requestTo("https://api.telegram.org/bot123456%3Atoken/setWebhook"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
@@ -97,7 +97,7 @@ class TelegramApiClientTest {
     }
 
     @Test
-    void deleteWebhook_postsToTheBotWebhookEndpoint() {
+    void deleteWebhook_whenCalledForBot_postsToItsWebhookEndpoint() {
         server.expect(requestTo("https://api.telegram.org/bot123456%3Atoken/deleteWebhook"))
                 .andExpect(method(HttpMethod.POST))
                 .andRespond(withSuccess("""
@@ -122,7 +122,7 @@ class TelegramApiClientTest {
     }
 
     @Test
-    void getWebhookInfo_mapsTheUrlWithoutRequiringOtherTelegramFields() {
+    void getWebhookInfo_whenResponseContainsOnlyUrl_mapsItWithoutOtherFields() {
         server.expect(requestTo("https://api.telegram.org/bot123456%3Atoken/getWebhookInfo"))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess("""
@@ -137,7 +137,7 @@ class TelegramApiClientTest {
     }
 
     @Test
-    void getWebhookInfo_preservesAnEmptyUrlForAnUnconfiguredWebhook() {
+    void getWebhookInfo_whenWebhookIsUnconfigured_preservesTheEmptyUrl() {
         server.expect(requestTo("https://api.telegram.org/bot123456%3Atoken/getWebhookInfo"))
                 .andRespond(withSuccess("{\"ok\":true,\"result\":{\"url\":\"\"}}", MediaType.APPLICATION_JSON));
 

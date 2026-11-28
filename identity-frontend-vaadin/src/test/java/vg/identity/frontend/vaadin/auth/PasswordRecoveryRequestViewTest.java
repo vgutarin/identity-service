@@ -30,7 +30,7 @@ class PasswordRecoveryRequestViewTest extends SpringBrowserlessTest {
     private LocalizationService localization;
 
     @Test
-    void submit_withEmail_showsNeutralConfirmationAndRequestsReset() {
+    void submit_whenEmailIsProvided_showsNeutralConfirmationAndRequestsReset() {
         navigate(PasswordRecoveryRequestView.class);
 
         test(find(EmailField.class).single()).setValue("john@example.com");
@@ -43,7 +43,7 @@ class PasswordRecoveryRequestViewTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void submit_withBlankEmail_showsSameConfirmationWithoutCallingService() {
+    void submit_whenEmailIsBlank_showsNeutralConfirmationWithoutCallingService() {
         navigate(PasswordRecoveryRequestView.class);
 
         // Submit with no input: the same neutral confirmation appears and nothing is leaked or thrown.
@@ -58,7 +58,7 @@ class PasswordRecoveryRequestViewTest extends SpringBrowserlessTest {
             "en, Enter a valid email address.",
             "uk-UA, Введіть коректну email-адресу."
     })
-    void malformedEmail_hasLocalizedFeedbackAndKeepsNeutralSubmission(String language, String error) {
+    void submit_whenEmailIsMalformed_showsLocalizedFeedbackAndKeepsNeutralSubmission(String language, String error) {
         localization.setCurrentLocale(java.util.Locale.forLanguageTag(language));
         navigate(PasswordRecoveryRequestView.class);
         var email = find(EmailField.class).single();

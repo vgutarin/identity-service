@@ -65,7 +65,7 @@ class IdentityApplicationClaimServiceTest {
     }
 
     @Test
-    void findUsersWithClaims_withUserRead_includesNonmembersAndSortsLightweightIdentities() {
+    void findUsersWithClaims_whenUserReadIsGranted_includesNonmembersAndSortsLightweightIdentities() {
         var app = new UniqueId(42L);
         when(authorityChecker.hasAuthority(Permission.User.READ)).thenReturn(true);
         when(claimRepository.findUsersWithClaims(42L, true)).thenReturn(List.of(firstClaimUser, secondClaimUser));
@@ -81,7 +81,7 @@ class IdentityApplicationClaimServiceTest {
     }
 
     @Test
-    void findUsersWithClaims_withoutUserRead_usesMembersOnlyQuery() {
+    void findUsersWithClaims_whenUserReadIsMissing_usesMembersOnlyQuery() {
         when(claimRepository.findUsersWithClaims(42L, false)).thenReturn(List.of());
 
         assertThat(service.findUsersWithClaims(new UniqueId(42L))).isEmpty();
@@ -89,7 +89,7 @@ class IdentityApplicationClaimServiceTest {
     }
 
     @Test
-    void findUsersWithClaims_withEqualLabels_sortsByCanonicalId() {
+    void findUsersWithClaims_whenLabelsMatch_sortsByCanonicalId() {
         when(claimRepository.findUsersWithClaims(42L, false)).thenReturn(List.of(firstClaimUser, secondClaimUser));
         when(firstClaimUser.getUniqueId()).thenReturn(3L);
         when(firstClaimUser.getDisplayName()).thenReturn("same");
@@ -106,7 +106,7 @@ class IdentityApplicationClaimServiceTest {
      * enforcement itself is covered by {@code IdentityApplicationClaimGrantIntegrationTest}.
      */
     @Test
-    void grantAndRevoke_areSecuredWithExpectedPreAuthorizeExpressions() throws Exception {
+    void checkAuthorization_whenInspectingGrantAndRevoke_findsExpectedPreAuthorizeExpressions() throws Exception {
         var grant = IdentityApplicationClaimService.class.getMethod(
                 "grantClaim", UniqueId.class, UniqueId.class, String.class, String.class);
         var revoke = IdentityApplicationClaimService.class.getMethod(
@@ -130,7 +130,7 @@ class IdentityApplicationClaimServiceTest {
     }
 
     @Test
-    void grantClaim_internsAndReferencesNormalizedScopeAndClaim() {
+    void grantClaim_whenScopeAndClaimNeedNormalization_internsAndReferencesNormalizedValues() {
         var applicationUniqueId = new UniqueId(42L);
         var identityUserUniqueId = new UniqueId(84L);
         var workspace = IdentityWorkspaceEntity.builder().uniqueId(7L).build();
@@ -165,7 +165,7 @@ class IdentityApplicationClaimServiceTest {
     }
 
     @Test
-    void grantClaim_internsArbitraryScopeNormalized() {
+    void grantClaim_whenCustomScopeNeedsNormalization_internsNormalizedScope() {
         var applicationUniqueId = new UniqueId(42L);
         var identityUserUniqueId = new UniqueId(84L);
         var workspace = IdentityWorkspaceEntity.builder().uniqueId(7L).build();

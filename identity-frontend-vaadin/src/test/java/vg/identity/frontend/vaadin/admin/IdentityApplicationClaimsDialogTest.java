@@ -53,7 +53,7 @@ class IdentityApplicationClaimsDialogTest extends BrowserlessTest {
 
     @ParameterizedTest
     @CsvSource({"false,false", "true,false", "false,true", "true,true"})
-    void open_gatesGrantAndRevokeIndependently(boolean create, boolean delete) {
+    void open_whenGrantAndRevokePermissionsDiffer_gatesTheCommandsIndependently(boolean create, boolean delete) {
         when(permissions.hasAuthority(APP, Permission.App.READ)).thenReturn(true);
         when(permissions.hasAuthority(APP, Permission.App.CLAIM_CREATE)).thenReturn(create);
         when(permissions.hasAuthority(APP, Permission.App.CLAIM_DELETE)).thenReturn(delete);
@@ -76,7 +76,7 @@ class IdentityApplicationClaimsDialogTest extends BrowserlessTest {
     }
 
     @Test
-    void open_withoutRead_neverLoadsClaimsAndHidesControls() {
+    void open_whenReadPermissionIsMissing_skipsLoadingAndHidesControls() {
         subject.open();
 
         assertThat(grid().isVisible()).isFalse();
@@ -86,7 +86,7 @@ class IdentityApplicationClaimsDialogTest extends BrowserlessTest {
     }
 
     @Test
-    void open_sortsClaimsByScopeThenClaim() {
+    void open_whenClaimsHaveDifferentScopesAndNames_sortsByScopeThenClaim() {
         allowWrites();
         when(claims.getUserClaims(APP, USER)).thenReturn(Map.of("z", Set.of("a"), "a", Set.of("z", "b")));
 
@@ -100,7 +100,7 @@ class IdentityApplicationClaimsDialogTest extends BrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"blankScope", "blankClaim", "longScope"})
-    void grant_validatesBeforeCallingService(String invalid) {
+    void grant_whenRequiredFieldsAreInvalid_blocksTheServiceCall(String invalid) {
         allowWrites();
         subject.open();
         field("scope").setValue(invalid.equals("blankScope") ? "   "
@@ -127,7 +127,7 @@ class IdentityApplicationClaimsDialogTest extends BrowserlessTest {
     }
 
     @Test
-    void correctingInvalidFields_clearsOnlyCorrectedErrorsWithoutGranting() {
+    void editGrantFields_whenInvalidValuesAreCorrected_clearsOnlyTheirErrorsWithoutGranting() {
         allowWrites();
         subject.open();
         field("scope").clear();
@@ -149,7 +149,7 @@ class IdentityApplicationClaimsDialogTest extends BrowserlessTest {
     }
 
     @Test
-    void editingBeforeSubmission_doesNotShowValidationOrClearRequestFeedback() {
+    void editGrantFields_whenDraftWasNeverSubmitted_leavesValidationAndRequestFeedbackAlone() {
         allowWrites();
         subject.open();
         field("scope").clear();
@@ -168,7 +168,7 @@ class IdentityApplicationClaimsDialogTest extends BrowserlessTest {
     }
 
     @Test
-    void grant_allowsPaddingAroundMaximumLengthScopeAndLeavesNormalizationToService() {
+    void grant_whenMaximumLengthScopeHasPadding_delegatesNormalizationToTheService() {
         allowWrites();
         subject.open();
         var scope = " " + "x".repeat(64) + " ";
@@ -181,7 +181,7 @@ class IdentityApplicationClaimsDialogTest extends BrowserlessTest {
     }
 
     @Test
-    void grant_savesForSelectedIdsClearsClaimAndReloadsRows() {
+    void grant_whenSelectedIdsAndClaimAreValid_savesClearsClaimAndReloadsRows() {
         allowWrites();
         var changes = new AtomicInteger();
         subject.onClaimsChanged(changes::incrementAndGet);
@@ -200,7 +200,7 @@ class IdentityApplicationClaimsDialogTest extends BrowserlessTest {
     }
 
     @Test
-    void revoke_removesSelectedClaimAndReloadsRows() {
+    void revoke_whenSelectedClaimIsConfirmed_removesItAndReloadsRows() {
         allowWrites();
         var changes = new AtomicInteger();
         subject.onClaimsChanged(changes::incrementAndGet);
@@ -316,7 +316,7 @@ class IdentityApplicationClaimsDialogTest extends BrowserlessTest {
     }
 
     @Test
-    void reopen_afterLoadFailure_reloadsClaimsWithoutARefreshButton() {
+    void open_whenReopenedAfterReadFailure_retriesWithoutARefreshButton() {
         allowWrites();
         when(claims.getUserClaims(APP, USER)).thenThrow(new IllegalStateException("private-details"))
                 .thenReturn(Map.of("permissions", Set.of("read")));

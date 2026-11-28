@@ -15,7 +15,7 @@ class RequestRateLimiterTest {
     private final MutableClock clock = new MutableClock(Instant.parse("2026-08-20T00:00:00Z"));
 
     @Test
-    void tryAcquire_allowsUpToMaxWithinWindowThenDenies() {
+    void tryAcquire_whenLimitIsReachedInCurrentWindow_deniesFurtherAttempts() {
         var limiter = new RequestRateLimiter(3, Duration.ofMinutes(10), clock);
 
         assertThat(limiter.tryAcquire("1.2.3.4")).isTrue();
@@ -26,7 +26,7 @@ class RequestRateLimiterTest {
     }
 
     @Test
-    void tryAcquire_tracksKeysIndependently() {
+    void tryAcquire_whenRequestsUseDifferentKeys_countsEachKeyIndependently() {
         var limiter = new RequestRateLimiter(1, Duration.ofMinutes(10), clock);
 
         assertThat(limiter.tryAcquire("a")).isTrue();
@@ -36,7 +36,7 @@ class RequestRateLimiterTest {
     }
 
     @Test
-    void tryAcquire_resetsAfterWindowElapses() {
+    void tryAcquire_whenWindowHasElapsed_resetsTheLimit() {
         var limiter = new RequestRateLimiter(1, Duration.ofMinutes(10), clock);
 
         assertThat(limiter.tryAcquire("a")).isTrue();
@@ -48,7 +48,7 @@ class RequestRateLimiterTest {
     }
 
     @Test
-    void tryAcquire_lazilyEvictsEntriesForKeysNotHitAgain() {
+    void tryAcquire_whenUntouchedEntriesExpire_evictsThemLazily() {
         var limiter = new RequestRateLimiter(5, Duration.ofMinutes(10), clock);
 
         limiter.tryAcquire("a");
@@ -64,7 +64,7 @@ class RequestRateLimiterTest {
     }
 
     @Test
-    void tryAcquire_alwaysAllowsBlankKey() {
+    void tryAcquire_whenKeyIsBlank_allowsEveryAttempt() {
         var limiter = new RequestRateLimiter(1, Duration.ofMinutes(10), clock);
 
         assertThat(limiter.tryAcquire(null)).isTrue();

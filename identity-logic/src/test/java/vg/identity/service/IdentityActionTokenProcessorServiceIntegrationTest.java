@@ -72,7 +72,7 @@ class IdentityActionTokenProcessorServiceIntegrationTest extends BaseIntegration
     }
 
     @Test
-    void invitedPendingChannelUser_setsInitialPasswordViaConfirmEmail_withoutResetPasswordToken() {
+    void confirmEmail_whenInvitedUserSetsInitialPassword_provisionsWithoutResetToken() {
         var workspace = workspaceService.create(IdentityWorkspace.builder().name(nextString()).build());
         var email = "invitee" + nextLong() + "@example.com";
 

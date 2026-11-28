@@ -39,7 +39,7 @@ class IdentityWorkspaceServicePermissionIntegrationTest extends BaseIntegrationT
     }
 
     @Test
-    void publicMethods_areSecuredWithExpectedPreAuthorizeExpressions() {
+    void checkAuthorization_whenInspectingPublicMethods_findsExpectedPreAuthorizeExpressions() {
         var expectedExpressions = Map.of(
                 "addChannel(UniqueId, UniqueId)", "@authorityChecker.hasAuthority(#workspaceUniqueId, '" + Permission.User.CREATE + "')",
                 "addUser(UniqueId, String)", "@authorityChecker.hasAuthority(#uniqueId, '" + Permission.User.CREATE + "')",

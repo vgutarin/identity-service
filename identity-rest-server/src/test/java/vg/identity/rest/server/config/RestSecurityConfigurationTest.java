@@ -14,7 +14,7 @@ class RestSecurityConfigurationTest {
      * the {@code /api/**} security chain.
      */
     @Test
-    void apiKeyFilterIsNotRegisteredAsGlobalServletFilter() {
+    void registerFilter_whenRestSecurityIsEnabled_disablesGlobalApiKeyFilterRegistration() {
         var filter = Mockito.mock(ApiKeyAuthenticationFilter.class);
 
         var registration = new RestSecurityConfiguration().apiKeyAuthenticationFilterRegistration(filter);

@@ -8,7 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TelegramWebhookEndpointTest {
 
     @Test
-    void path_buildsThePublicWebhookRouteForTheApplicationUniqueId() {
+    void path_whenApplicationIdIsProvided_buildsThePublicWebhookRoute() {
         var applicationUniqueId = new UniqueId(42L);
 
         assertThat(TelegramWebhookEndpoint.BASE_PATH).isEqualTo("/api/v1/telegram/webhooks");

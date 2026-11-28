@@ -226,3 +226,123 @@ vaadin-confirm-dialog > div:not([slot]) { white-space: pre-line; }
   .navigation-back-button { flex-basis: 100%; }
   .public-view { padding: var(--vaadin-padding-m); }
 }
+.account-profile {
+  box-sizing: border-box;
+  max-inline-size: 66rem;
+  padding: var(--vaadin-padding-l);
+  gap: var(--vaadin-gap-l);
+  overflow-wrap: anywhere;
+}
+.account-profile .profile-overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  inline-size: 100%;
+  gap: var(--vaadin-gap-m);
+  padding-block-end: var(--vaadin-padding-m);
+  border-block-end: 1px solid var(--vaadin-border-color-secondary);
+}
+.account-profile .profile-identity:not([hidden]) {
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--vaadin-gap-m);
+}
+.account-profile .profile-overview > .action-toolbar { width: auto; margin-inline-start: auto; }
+.account-profile .profile-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: calc(var(--vaadin-gap-xl) + var(--vaadin-gap-l));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--aura-accent-text-color) 12%, var(--aura-background-color));
+  color: var(--aura-accent-text-color);
+  font-size: var(--aura-font-size-l);
+  font-weight: 700;
+}
+.account-profile .profile-identity-text { min-inline-size: 0; }
+.account-profile .profile-identity h2 { font-size: var(--aura-font-size-xl); line-height: 1.15; }
+.account-profile p,
+.account-profile h2,
+.account-profile h3 { margin: 0; }
+.account-profile p { color: var(--vaadin-text-color-secondary); }
+.account-profile .profile-identity p { margin-block-start: var(--vaadin-gap-xs); }
+.account-profile .profile-cards {
+  inline-size: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: var(--vaadin-gap-m);
+  align-items: start;
+}
+.account-profile .profile-card {
+  --aura-surface-level: 1;
+  display: grid;
+  min-inline-size: 0;
+  justify-items: start;
+  gap: var(--vaadin-gap-m);
+  padding: var(--vaadin-padding-m);
+  border: 1px solid var(--vaadin-border-color-secondary);
+  border-radius: var(--vaadin-radius-l);
+}
+.account-profile .profile-card h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--vaadin-gap-s);
+  font-size: var(--aura-font-size-l);
+}
+.account-profile .profile-card h2 vaadin-icon {
+  flex: none;
+  color: var(--aura-accent-text-color);
+}
+.account-profile .profile-email-list {
+  list-style: none;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+}
+.account-profile .profile-email-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vaadin-gap-xs) var(--vaadin-gap-s);
+  padding-block: var(--vaadin-padding-s);
+}
+.account-profile .profile-email-list li + li { border-block-start: 1px solid var(--vaadin-border-color-secondary); }
+.account-profile .profile-email-address { flex: 1 1 12rem; min-inline-size: 0; }
+.account-profile .profile-status {
+  display: inline-block;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.1em 0.65em;
+  font-size: var(--aura-font-size-s);
+  font-weight: 600;
+  color: var(--vaadin-text-color-secondary);
+}
+.account-profile .profile-status-positive { color: var(--aura-green-text); }
+.account-profile .profile-fields {
+  display: grid;
+  inline-size: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--vaadin-gap-m);
+  border-block-start: 1px solid var(--vaadin-border-color-secondary);
+  margin: 0;
+  padding-block-start: var(--vaadin-padding-m);
+}
+.account-profile dt { color: var(--vaadin-text-color-secondary); font-size: var(--aura-font-size-s); }
+.account-profile dd { margin: 0; font-weight: 600; }
+.account-profile .profile-link-result:not([hidden]) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  display: grid;
+  gap: var(--vaadin-gap-s);
+  padding: var(--vaadin-padding-s);
+  border-inline-start: 2px solid var(--aura-accent-text-color);
+}
+.account-profile .profile-link-result h3,
+.account-profile .profile-open-telegram { font-weight: 600; }
+.account-profile .profile-link-result p:empty { display: none; }
+@media (max-width: 600px) {
+  .account-profile { padding: var(--vaadin-padding-m); }
+}

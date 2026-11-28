@@ -15,12 +15,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 class IdentityApplicationUserPrincipalTest {
 
     @Test
-    void isSerializable() {
+    void isAssignableFrom_whenCheckingPrincipalType_recognizesSerializable() {
         assertThat(Serializable.class).isAssignableFrom(IdentityApplicationUserPrincipal.class);
     }
 
     @Test
-    void survivesJavaSerializationRoundTrip() throws Exception {
+    void deserialize_whenPrincipalIsEstablished_restoresThePrincipal() throws Exception {
         var original = IdentityApplicationUserPrincipal.builder()
                 .userUniqueId(new UniqueId(42L))
                 .name("Ada Lovelace")
@@ -35,7 +35,7 @@ class IdentityApplicationUserPrincipalTest {
     }
 
     @Test
-    void survivesRoundTripInProvisionalState() throws Exception {
+    void deserialize_whenPrincipalIsProvisional_restoresThePrincipal() throws Exception {
         var provisional = IdentityApplicationUserPrincipal.builder()
                 .name("Ada Lovelace")
                 .build();

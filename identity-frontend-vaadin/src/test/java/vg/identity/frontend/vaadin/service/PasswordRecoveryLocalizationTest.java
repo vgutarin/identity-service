@@ -38,7 +38,7 @@ class PasswordRecoveryLocalizationTest {
     );
 
     @Test
-    void everyRecoveryKeyIsPresentInBaseAndUkrainianBundles() {
+    void translate_whenRecoveryKeysAreRequested_resolvesAllKeysInBaseAndUkrainianBundles() {
         var base = load("messages.properties");
         var ukrainian = load("messages_uk_UA.properties");
 
@@ -53,7 +53,7 @@ class PasswordRecoveryLocalizationTest {
     }
 
     @Test
-    void missingLocaleFallsBackToBaseBundleAndNeverExposesRawKey() {
+    void translate_whenLocaleHasNoBundle_fallsBackToBaseWithoutExposingRawKey() {
         var messageSource = new ResourceBundleMessageSource();
         messageSource.setBasename("messages");
         messageSource.setDefaultEncoding(StandardCharsets.UTF_8.name());

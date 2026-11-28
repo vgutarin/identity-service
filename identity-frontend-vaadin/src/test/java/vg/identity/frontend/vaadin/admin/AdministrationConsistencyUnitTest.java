@@ -67,7 +67,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
     @CsvSource({"workspaces,false", "workspaces,true", "applications,false", "applications,true",
             "roles,false", "roles,true", "channels,false", "channels,true",
             "templates,false", "templates,true", "permissions,false", "permissions,true"})
-    void collectionRead_failureHidesResultsAndExplicitRetryRestoresEmptyOrPopulatedGrid(String surface, boolean denied) {
+    void refresh_whenCollectionReadFails_hidesRowsUntilExplicitRetry(String surface, boolean denied) {
         var state = new AtomicReference<>("loaded");
         Component view;
         Runnable reload;
@@ -160,7 +160,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void backgroundWebhookResult_recalculatesWidthsAfterReplacingLoadingContent() {
+    void refresh_whenWebhookInspectionReplacesLoadingContent_recalculatesColumnWidths() {
         var pending = new java.util.ArrayDeque<Runnable>();
         var application = IdentityApplication.builder().uniqueId(new UniqueId(42L))
                 .version(1).name("Bot").uri("https://t.me/fixture_bot").build();
@@ -196,7 +196,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"applications", "roles", "users"})
-    void workspaceHeaderRefresh_reloadsMetadataAndOnlyTheSelectedTab(String selected) {
+    void refresh_whenWorkspaceHeaderIsUsed_reloadsMetadataAndOnlyTheActiveTab(String selected) {
         var value = new AtomicReference<>("Before");
         var appReads = new AtomicInteger();
         var roleReads = new AtomicInteger();
@@ -273,7 +273,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void inactiveRolesTab_doesNotQueryUntilActivated() {
+    void selectTab_whenRolesAreInactive_defersTheirQueryUntilActivation() {
         var view = new IdentityWorkspaceRolesTab(workspaces, roles, permissions, localization, checker);
         UI.getCurrent().add(view);
         view.setWorkspace(workspace());
@@ -287,7 +287,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     @SuppressWarnings({"unchecked", "rawtypes"})
-    void roleDescriptions_haveAFlexibleSortableColumnWithWrapping(boolean template) {
+    void render_whenRolesHaveDescriptions_showsFlexibleSortableWrappingColumn(boolean template) {
         var description = "Application scope " + "x".repeat(130);
         if (template) {
             when(templates.getAll()).thenReturn(List.of(IdentityRoleTemplate.builder().id(1L)
@@ -314,7 +314,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
 
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
-    void rolePermission_unsetFailureRestoresStateWithoutASecondWriteAndRefreshKeepsExpansion() {
+    void unsetPermission_whenWriteFails_restoresStateWithoutRetryAndRetainsExpansionOnRefresh() {
         var role = IdentityRole.builder().uniqueId(new UniqueId(8L)).workspaceUniqueId(7L)
                 .name("Operators").permissions(Set.of("app.read")).build();
         when(roles.getAll()).thenReturn(List.of(role));
@@ -359,7 +359,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void templateLoadFailure_showsPersistentErrorAndHidesUnavailableCommands() {
+    void open_whenTemplateReadFails_showsPersistentErrorAndHidesUnavailableCommands() {
         when(permissions.getAll()).thenThrow(new IllegalStateException("private response"));
         var view = new IdentityRoleTemplates(templates, permissions, localization, checker);
         UI.getCurrent().add(view);
@@ -371,7 +371,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
 
     @ParameterizedTest
     @CsvSource({"true,true", "true,false", "false,true", "false,false"})
-    void roleNames_areReadableButImmutableOnlyWhenEditing(boolean template, boolean editing) {
+    void editRole_whenRoleAlreadyExists_keepsItsNameReadableAndImmutable(boolean template, boolean editing) {
         when(checker.hasAuthority(anyString())).thenReturn(true);
         if (template) {
             when(templates.getAll()).thenReturn(List.of(IdentityRoleTemplate.builder().id(1L)
@@ -405,7 +405,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void userPermissions_areActionOnlyAndDirectoryFailureIsNotAnEmptySuccess() {
+    void openUserPermissions_whenDirectoryReadFails_showsFailureInAnActionOnlyGrid() {
         when(users.findAll()).thenThrow(new IllegalStateException("private response"));
         var view = new IdentityUserPermissions(users, workspaces, authorities, localization, checker);
         UI.getCurrent().add(view);
@@ -418,7 +418,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
 
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
-    void permissionInspector_refreshKeepsResourceExpansionAcrossFreshChildInstances() {
+    void refresh_whenPermissionInspectorReloadsChildren_retainsResourceExpansion() {
         when(checker.hasAuthority(anyString())).thenReturn(true);
         when(users.findAll()).thenReturn(List.of(vg.identity.model.principal.IdentityInternalUser.builder()
                 .uniqueId(new UniqueId(9L)).username("Operator").build()));
@@ -450,7 +450,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
 
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
-    void permissionInspector_reportsLazyLoadFailureInsideTheOpenDialog() {
+    void expand_whenPermissionInspectorLazyReadFails_showsFailureInTheDialog() {
         when(checker.hasAuthority(anyString())).thenReturn(true);
         when(users.findAll()).thenReturn(List.of(vg.identity.model.principal.IdentityInternalUser.builder()
                 .uniqueId(new UniqueId(9L)).username("Operator").build()));
@@ -470,7 +470,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
 
     @ParameterizedTest
     @CsvSource({"EMAIL,false", "EMAIL,true", "TELEGRAM_USER,false", "TELEGRAM_USER,true"})
-    void channelsTab_usesLocalizedTypeAndVerificationState(IdentityChannelType type, boolean verified) {
+    void render_whenChannelsAreLoaded_localizesTypesAndVerificationStates(IdentityChannelType type, boolean verified) {
         var channel = IdentityUserChannel.builder().channelType(type).channelUserId("fixture-channel")
                 .verifiedAt(verified ? java.time.Instant.EPOCH : null).build();
         when(workspaces.getUserChannels(workspace().getUniqueId())).thenReturn(List.of(channel));
@@ -485,7 +485,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void channelsTab_wrapsFullChannelIdentifierInAFlexibleColumn() {
+    void render_whenChannelIdentifierIsLong_wrapsFullValueInAFlexibleColumn() {
         var identifier = "long-" + "x".repeat(55) + "@example.invalid";
         var channel = IdentityUserChannel.builder().channelType(IdentityChannelType.EMAIL)
                 .channelUserId(identifier).build();
@@ -506,7 +506,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"invalid-email", "name@"})
-    void membershipEmail_nativeFormatFailureRetainsItsInlineExplanationAndDoesNotInvite(String address) {
+    void submitInvitation_whenEmailFailsNativeValidation_preservesInlineErrorAndSkipsInvite(String address) {
         var field = openMembershipForm();
         field.setValue(address);
         var ui = UI.getCurrent();
@@ -530,7 +530,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"", "invalid-email", "name@"})
-    void membershipEmail_correctionClearsValidationSummaryWithoutInviting(String address) {
+    void editEmail_whenInvalidAddressIsCorrected_clearsValidationWithoutInviting(String address) {
         var field = openMembershipForm();
         when(email.validateEmail("member@example.invalid")).thenReturn(true);
         field.setValue(address);
@@ -554,7 +554,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void membershipEmail_requestFailureRemainsAfterCorrectionWithoutAutomaticRetry() {
+    void editEmail_whenInvitationRequestFailed_keepsFeedbackWithoutRetry() {
         var field = openMembershipForm();
         when(email.validateEmail("member@example.invalid")).thenReturn(true);
         var attempts = new java.util.concurrent.atomic.AtomicInteger();
@@ -589,7 +589,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void channelsTab_isLazyAndReportsReadFailureWithoutKeepingOldRows() {
+    void openChannels_whenActivatedAndReadFails_discardsOldRowsAndShowsFailure() {
         var view = new IdentityWorkspaceUsersTab(workspaces, email, localization, checker);
         UI.getCurrent().add(view);
         view.setWorkspace(workspace());
@@ -602,7 +602,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void workspaceReadLoss_clearsMetadataAndStopsAllChildQueries() {
+    void refresh_whenWorkspaceReadAccessIsLost_clearsMetadataAndStopsChildQueries() {
         var applications = mock(IdentityApplicationService.class);
         var keys = mock(IdentityApiKeyService.class);
         var view = new IdentityWorkspaceDetails(workspaces, applications, keys, roles, permissions, email,
@@ -618,7 +618,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
 
     @Test
     @SuppressWarnings({"rawtypes", "unchecked"})
-    void permissionAddition_validatesSelectionsBeforeWritingAndClearsCorrectedErrors() {
+    void submitPermission_whenRequiredSelectionsAreMissing_blocksWriteAndClearsCorrectedErrors() {
         when(workspaces.getAll()).thenReturn(List.of(workspace()));
         var user = openPermissionAddition();
         click("Save");
@@ -644,7 +644,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
 
     @Test
     @SuppressWarnings({"rawtypes", "unchecked"})
-    void permissionAddition_draftCorrectionDoesNotDismissFailedWriteFeedbackOrRetry() {
+    void editPermissionDraft_whenWriteFailed_keepsFeedbackWithoutRetry() {
         when(workspaces.getAll()).thenReturn(List.of(workspace()));
         var user = openPermissionAddition();
         find(com.vaadin.flow.component.select.Select.class).single().setValue(IdentityResourceType.WORKSPACE);
@@ -672,7 +672,7 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
 
     @Test
     @SuppressWarnings({"rawtypes", "unchecked"})
-    void permissionResourceLoadFailure_staysInsideTheFormWithoutMutation() {
+    void openPermissionForm_whenResourceReadFails_showsScopedFeedbackWithoutWriting() {
         when(workspaces.getAll()).thenThrow(new IllegalStateException("private response"));
         openPermissionAddition();
         find(com.vaadin.flow.component.select.Select.class).single().setValue(IdentityResourceType.WORKSPACE);

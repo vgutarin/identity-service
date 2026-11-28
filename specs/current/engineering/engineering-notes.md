@@ -51,6 +51,9 @@ Password recovery rate limiting and the Vaadin session registry are per instance
 is database-backed. Password reset expires only other registered browser sessions on the local
 instance. Deliver browser action links over HTTPS.
 
+The action-token index on `(principal_unique_id, action_type)` keeps MySQL binding-link replacement
+scans off the same account's email-confirmation tokens. Liquibase applies the index on MySQL and H2.
+
 Email templates are under `identity-logic/src/main/resources/templates/email/`. They use localized
 subjects and a `webUrl` placeholder. Confirmation has a Telegram variant using `telegramUrl`.
 Vaadin can generate absolute links from `identity.service.public-url`. Mail delivery uses the
@@ -110,6 +113,7 @@ outcome diagnostics. Transactional logs do not prove commit. Phone normalization
 reason and input shape only. Logs exclude raw credentials, API keys, init data, contact values,
 message text, and remote exception details.
 Password recovery logs rate-limit refusals, reset issuance, and token consumption without logging links.
+Telegram binding logs the application and user IDs after the attachment commits.
 
 ## Telegram bot webhooks
 

@@ -181,7 +181,7 @@ class IdentityApplicationApiServiceTest {
     }
 
     @Test
-    void revokeTelegramPhone_clearsOnlyTheCurrentApplicationsDisclosureFlag() {
+    void revokeTelegramPhone_whenUserHasDisclosureInMultipleApplications_clearsOnlyTheCurrentApplicationsFlag() {
         var applicationUniqueId = new UniqueId(42L);
         var userUniqueId = new UniqueId(84L);
         when(currentApplicationService.requireApplicationUniqueId()).thenReturn(applicationUniqueId);

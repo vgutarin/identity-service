@@ -24,7 +24,7 @@ class TelegramWebhookRegistrationServiceIntegrationTest extends BaseIntegrationT
     private IdentityPublicUriBuilder publicUriBuilder;
 
     @Test
-    void reregisterAll_loadsOnlyTelegramBotApplicationsFromPersistence() {
+    void reregisterAll_whenMultipleApplicationTypesExist_loadsOnlyTelegramBots() {
         var workspace = createWorkspace();
         var telegramApplication = createApplication(workspace, "{\"telegramBotId\":100,\"token\":\"telegram-token\"}");
         var telegramPrincipal = principalRepository.findById(telegramApplication.getUniqueId()).orElseThrow();

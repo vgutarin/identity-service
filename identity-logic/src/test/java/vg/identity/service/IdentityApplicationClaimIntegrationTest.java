@@ -44,7 +44,7 @@ class IdentityApplicationClaimIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void applicationClaims_areScopedToTheirApplicationAndNeverGrantPlatformPermissions() throws Exception {
+    void authenticateTelegram_whenClaimsBelongToDifferentApplications_returnsOnlyCurrentApplicationClaims() throws Exception {
         var applicationA = createTelegramApplication("123456:application-a-token");
         var applicationB = createTelegramApplication("123456:application-b-token");
         authenticateAs(applicationA);

@@ -23,7 +23,7 @@ class IdentityApplicationUserServiceIntegrationTest extends BaseIntegrationTest 
     private IdentityApplicationUserService applicationUserService;
 
     @Test
-    void recordAuthentication_provisionsMembershipOnceAndIsIdempotent() {
+    void recordAuthentication_whenRepeatedForTheSameUser_createsMembershipOnce() {
         var workspace = createWorkspace();
         var application = createApplication(workspace);
         var applicationUniqueId = new UniqueId(application.getUniqueId());
@@ -42,7 +42,7 @@ class IdentityApplicationUserServiceIntegrationTest extends BaseIntegrationTest 
 
     @Test
     @WithMockUser(username = ADMIN, roles = "USER")
-    void findUsers_returnsApplicationsUsersForAWorkspaceAdministrator() {
+    void findUsers_whenCallerAdministersTheWorkspace_returnsApplicationUsers() {
         var admin = createIdentityUser(ADMIN);
         var workspace = createWorkspace();
         var application = createApplication(workspace);
@@ -59,7 +59,7 @@ class IdentityApplicationUserServiceIntegrationTest extends BaseIntegrationTest 
     }
 
     @Test
-    void telegramPhoneDisclosure_persistsAndLoadsTypedMetadata() {
+    void enableTelegramPhoneDisclosure_whenMembershipExists_persistsAndLoadsTypedMetadata() {
         var workspace = createWorkspace();
         var application = createApplication(workspace);
         var applicationUniqueId = new UniqueId(application.getUniqueId());

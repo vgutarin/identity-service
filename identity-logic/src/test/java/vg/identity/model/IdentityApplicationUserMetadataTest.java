@@ -9,7 +9,7 @@ class IdentityApplicationUserMetadataTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
-    void jackson_serializesOnlyEnabledFlagsUsingTheCompactProperty() throws Exception {
+    void serialize_whenFlagsAreEnabled_writesOnlyTheirOrdinalsInTheCompactProperty() throws Exception {
         var metadata = new IdentityApplicationUserMetadata(new int[]{0});
 
         assertThat(objectMapper.writeValueAsString(metadata)).isEqualTo("{\"f\":[0]}");
@@ -17,7 +17,7 @@ class IdentityApplicationUserMetadataTest {
     }
 
     @Test
-    void constructor_normalizesFlagOrdinalsAndRepresentsAnEmptySetAsAbsent() {
+    void construct_whenFlagsAreUnsortedOrEmpty_normalizesOrdinalsAndOmitsEmptySet() {
         var normalized = new IdentityApplicationUserMetadata(new int[]{9, 0, 9});
         var empty = new IdentityApplicationUserMetadata(new int[0]);
 
@@ -26,7 +26,7 @@ class IdentityApplicationUserMetadataTest {
     }
 
     @Test
-    void withFlag_preservesUnknownFutureOrdinalsAndRemovesOnlyTheRequestedFlag() {
+    void withFlag_whenRemovingKnownFlag_preservesUnknownOrdinals() {
         var metadata = new IdentityApplicationUserMetadata(new int[]{0, 9});
 
         var revoked = metadata.withFlag(IdentityApplicationUserMetadataFlag.TELEGRAM_PHONE_DISCLOSURE, false);
@@ -36,7 +36,7 @@ class IdentityApplicationUserMetadataTest {
     }
 
     @Test
-    void withFlag_setsAndUnsetsTelegramPhoneShared() {
+    void withFlag_whenTelegramPhoneFlagChanges_setsAndUnsetsIt() {
         var empty = new IdentityApplicationUserMetadata(null);
 
         var shared = empty.withFlag(IdentityApplicationUserMetadataFlag.TELEGRAM_PHONE_DISCLOSURE, true);

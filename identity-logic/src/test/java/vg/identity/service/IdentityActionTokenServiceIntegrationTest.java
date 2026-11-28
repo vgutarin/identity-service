@@ -153,7 +153,7 @@ class IdentityActionTokenServiceIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void requestPasswordReset_afterPreviousLinkConsumed_issuesFreshUsableToken() {
+    void requestPasswordReset_whenPreviousLinkWasConsumed_issuesFreshUsableToken() {
         var verified = setupVerifiedUser();
 
         service.requestPasswordReset(verified.email(), null);

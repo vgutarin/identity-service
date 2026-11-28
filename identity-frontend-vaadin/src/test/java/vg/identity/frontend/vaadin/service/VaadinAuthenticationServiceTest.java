@@ -42,7 +42,7 @@ class VaadinAuthenticationServiceTest {
     }
 
     @Test
-    void authenticate_rotatesSessionIdBeforeStoringContextAndPublishesSuccess() {
+    void authenticate_whenLoginSucceeds_rotatesSessionBeforeStoringContextAndPublishesSuccess() {
         var httpRequest = mock(HttpServletRequest.class);
         var session = mock(HttpSession.class);
         when(httpRequest.getSession(true)).thenReturn(session);

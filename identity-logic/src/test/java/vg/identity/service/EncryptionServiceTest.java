@@ -76,7 +76,7 @@ class EncryptionServiceTest {
     }
 
     @Test
-    void encode_stampsCurrentKeyIdAsFirstByte() {
+    void encode_whenEncryptingValue_prefixesTheCurrentKeyId() {
         var encoded = encryptionService.encode("payload");
 
         assertThat(encoded[0]).isEqualTo((byte) 1);
@@ -249,7 +249,7 @@ class EncryptionServiceTest {
     }
 
     @Test
-    void hashPrincipalName_isDeterministic() {
+    void hashPrincipalName_whenCalledWithTheSameValue_returnsTheSameHash() {
         var hash1 = encryptionService.hashPrincipalName("principal-name");
         var hash2 = encryptionService.hashPrincipalName("principal-name");
 
@@ -259,7 +259,7 @@ class EncryptionServiceTest {
     }
 
     @Test
-    void hashPrincipalName_isStableAcrossInstancesWithTheSameKey() {
+    void hashPrincipalName_whenInstancesShareTheSameKey_returnsTheSameHash() {
         // The blind index must be reproducible: a fresh service configured with the same key must hash
         // identically, otherwise stored hashes could never be matched on a later lookup or after a restart.
         var other = new EncryptionService(properties(1, Map.of(1, KEY)));
@@ -269,7 +269,7 @@ class EncryptionServiceTest {
     }
 
     @Test
-    void hashPrincipalName_stripsNonPrintableCharactersAnywhere() {
+    void hashPrincipalName_whenValueContainsNonPrintableCharacters_stripsThem() {
         var expected = encryptionService.hashPrincipalName("vg");
 
         assertThat(encryptionService.hashPrincipalName("v" + cp(0x0000) + "g")).isEqualTo(expected); // NUL (Cc)
@@ -279,7 +279,7 @@ class EncryptionServiceTest {
     }
 
     @Test
-    void hashPrincipalName_trimsSurroundingWhitespace() {
+    void hashPrincipalName_whenValueHasSurroundingWhitespace_trimsIt() {
         var expected = encryptionService.hashPrincipalName("vg");
 
         assertThat(encryptionService.hashPrincipalName("  vg  ")).isEqualTo(expected); // ASCII spaces
@@ -289,21 +289,21 @@ class EncryptionServiceTest {
     }
 
     @Test
-    void hashPrincipalName_preservesInteriorWhitespace() {
+    void hashPrincipalName_whenValueHasInteriorWhitespace_preservesIt() {
         // Only surrounding whitespace is trimmed; an interior space is a meaningful, retained character.
         assertThat(encryptionService.hashPrincipalName("a b"))
                 .isNotEqualTo(encryptionService.hashPrincipalName("ab"));
     }
 
     @Test
-    void hashPrincipalName_isCaseSensitive() {
+    void hashPrincipalName_whenOnlyLetterCaseDiffers_returnsDifferentHashes() {
         // hashPrincipalName performs no case folding; canonicalization is the caller's responsibility.
         assertThat(encryptionService.hashPrincipalName("VG"))
                 .isNotEqualTo(encryptionService.hashPrincipalName("vg"));
     }
 
     @Test
-    void hashPrincipalName_equalsHashOfStrippedAndTrimmedValue() {
+    void hashPrincipalName_whenValueNeedsNormalization_matchesHashOfStrippedAndTrimmedValue() {
         // Normalization is exactly: remove Unicode category "C" (control/format/...) code points, then
         // strip surrounding whitespace - nothing else (no case folding, no interior changes).
         assertThat(encryptionService.hashPrincipalName("  Vg" + cp(0x200B) + " "))
@@ -311,7 +311,7 @@ class EncryptionServiceTest {
     }
 
     @Test
-    void hashPrincipalName_doesNotStripNoBreakSpace() {
+    void hashPrincipalName_whenValueContainsNoBreakSpace_preservesIt() {
         // Documents the boundary: NO-BREAK SPACE (U+00A0) is neither Unicode category "C" nor Java
         // whitespace, so it is preserved and yields a different hash than the clean value.
         assertThat(encryptionService.hashPrincipalName("vg" + cp(0x00A0)))

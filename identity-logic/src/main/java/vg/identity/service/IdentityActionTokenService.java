@@ -20,6 +20,7 @@ import vg.identity.model.IdentityActionType;
 import vg.identity.model.IdentityChannelType;
 import vg.identity.model.principal.IdentityInternalPrincipalType;
 import vg.identity.model.application.TelegramBotToConfirm;
+import vg.identity.model.application.TelegramBotWithUri;
 import vg.identity.model.user.channel.IdentityUserChannelEmail;
 import vg.identity.repository.IdentityActionTokenRepository;
 import vg.identity.repository.IdentityPrincipalRepository;
@@ -28,6 +29,8 @@ import vg.unique.id.model.UniqueId;
 
 import java.net.URI;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -48,6 +51,7 @@ import java.util.Optional;
 public class IdentityActionTokenService {
 
     private static final char ACTION_KEY_SEPARATOR = '_';
+    private static final Duration SELF_SERVICE_BIND_LIFETIME = Duration.ofMinutes(10);
 
     private final IdentityActionTokenRepository actionTokenRepository;
     private final IdentityPrincipalRepository principalRepository;
@@ -284,15 +288,27 @@ public class IdentityActionTokenService {
                 .filter(e -> e.getPrincipal() != null)
                 .map(e -> {
                     var payload = fromPayload(e.getPayload());
-                    if (payload == null) {
+                    if (payload == null || (payload.userVersion() != null
+                            && !telegramBotName.equalsIgnoreCase(payload.botUsername()))) {
                         return null;
                     }
-                    var telegramBot = telegramBotLookupService.findTelegramBotByUsername(payload.botUsername());
+                    var telegramBot = bindingBot(payload.botUsername());
                     if (telegramBot == null) {
                         return null;
                     }
-                    return new IdentityAction.BindTelegramInfo(e.getId(), telegramBot.bot(), e.getPrincipal());
+                    return new IdentityAction.BindTelegramInfo(e.getId(), telegramBot.bot(), e.getPrincipal(), payload.userVersion());
                 })
+                .orElse(null);
+    }
+
+    IdentityActionTokenEntity findBindTelegramActionForUpdate(String actionKey, Long userId) {
+        return parseActionKey(actionKey)
+                .flatMap(candidate -> actionTokenRepository.findByIdForUpdate(candidate.id())
+                        .filter(action -> action.getActionType() == IdentityActionType.BIND_TELEGRAM)
+                        .filter(action -> action.getPrincipalType() == IdentityInternalPrincipalType.USER)
+                        .filter(action -> action.getPrincipal() != null && userId.equals(action.getPrincipal().getUniqueId()))
+                        .filter(action -> action.getExpireAt().isAfter(clock.instant()))
+                        .filter(action -> OpaqueKey.secretMatches(action.getSecretHash(), candidate.secret())))
                 .orElse(null);
     }
 
@@ -341,41 +357,61 @@ public class IdentityActionTokenService {
     }
 
     URI createBindTelegramUrlIfTelegramIsMissing(IdentityUserEntity user) {
-        if (!StringUtils.hasText(telegramBotName)) {
+        var bot = configuredBindingBot();
+        if (bot == null || IdentityAccountService.telegramLinked(channelRepository.findAccountChannelsForBinding(user.getUniqueId()))) {
             return null;
         }
+        return issueBindingLink(user, bot, null, properties.getExpiresIn()).uri();
+    }
 
-        var telegramBot = telegramBotLookupService.findTelegramBotByUsername(telegramBotName);
-        if (telegramBot == null) {
+    TelegramBotWithUri configuredBindingBot() {
+        return bindingBot(telegramBotName);
+    }
+
+    private TelegramBotWithUri bindingBot(String botName) {
+        if (!StringUtils.hasText(botName)) {
             return null;
         }
-
-        var telegramUserChannelExists = channelRepository.existsByIdentityUserUniqueIdAndChannelType(
-                user.getUniqueId(),
-                IdentityChannelType.TELEGRAM_USER
-        );
-        if (telegramUserChannelExists) {
+        try {
+            var bot = telegramBotLookupService.findTelegramBotByUsername(botName);
+            return bot != null && bot.bot() != null && StringUtils.hasText(bot.bot().token()) ? bot : null;
+        } catch (IllegalArgumentException invalidConfiguration) {
             return null;
         }
+    }
 
-        var principal = user.getPrincipal();
-        if (principal == null) {
-            principal = principalRepository.getReferenceById(user.getUniqueId());
-        }
+    TelegramBindingLink issueSelfServiceBindingLink(IdentityUserEntity user, TelegramBotWithUri bot) {
+        var configuredLifetime = properties.getExpiresIn();
+        var lifetime = configuredLifetime.compareTo(SELF_SERVICE_BIND_LIFETIME) < 0
+                ? configuredLifetime : SELF_SERVICE_BIND_LIFETIME;
+        return issueBindingLink(user, bot, user.getVersion(), lifetime);
+    }
+
+    // Both issuance paths hold the account lock before replacing outstanding links.
+    private TelegramBindingLink issueBindingLink(IdentityUserEntity user, TelegramBotWithUri bot, Integer userVersion, Duration lifetime) {
+        actionTokenRepository.deleteForPrincipalAndType(user.getUniqueId(), IdentityActionType.BIND_TELEGRAM);
         var rawSecret = OpaqueKey.newSecret();
         var createdAt = clock.instant();
+        var expiresAt = createdAt.plus(lifetime);
         var action = actionTokenRepository.save(
                 IdentityActionTokenEntity.builder()
                         .secretHash(OpaqueKey.sha256(rawSecret))
                         .actionType(IdentityActionType.BIND_TELEGRAM)
                         .principalType(IdentityInternalPrincipalType.USER)
-                        .principal(principal)
-                        .payload(toPayload(new TelegramBotToConfirm(telegramBotName)))
+                        .principal(user.getPrincipal())
+                        .payload(toPayload(new TelegramBotToConfirm(telegramBotName, userVersion)))
                         .createdAt(createdAt)
-                        .expireAt(createdAt.plus(properties.getExpiresIn()))
+                        .expireAt(expiresAt)
                         .build()
         );
-        return telegramDeepLink(telegramBot.uri(), formatActionKey(action.getId(), rawSecret));
+        return new TelegramBindingLink(telegramDeepLink(bot.uri(), formatActionKey(action.getId(), rawSecret)), expiresAt);
+    }
+
+    record TelegramBindingLink(URI uri, Instant expiresAt) {
+        @Override
+        public String toString() {
+            return "TelegramBindingLink[expiresAt=" + expiresAt + "]";
+        }
     }
 
     private String toPayload(TelegramBotToConfirm payload) {

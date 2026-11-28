@@ -72,7 +72,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @CsvSource({"en,Theme: Dark,Dark", "uk-UA,Тема: Темна,Темна"})
-    void headerPreferences_areLocalizedCompactAndRestoreThemeAcrossRoutes(String language, String themeLabel, String dark) {
+    void changeHeaderPreferences_whenNavigatingBetweenRoutes_keepsLocalizedCompactControlsAndRestoresTheme(String language, String themeLabel, String dark) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         navigate(IdentityWorkspaces.class);
         var picker = find(vg.identity.frontend.vaadin.ui.LocalePicker.class).single();
@@ -115,7 +115,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @CsvSource({"en,Menu", "uk-UA,Меню"})
-    void shellNavigation_keepsLocalizedDrawerAndWorkspacesMatchingAcrossTheJourney(String language, String menuName) {
+    void navigate_whenVisitingWorkspaceAndApplicationDetails_keepsTheLocalizedDrawerAndWorkspacesHighlight(String language, String menuName) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
@@ -140,7 +140,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void collectionRefresh_rendersChangedDataAndPreservesPermissionVisibility() {
+    void refreshCollection_whenRowsChange_updatesResultsAndPreservesPermissionVisibility() {
         when(authorityChecker.hasAuthority(any(UniqueId.class), eq(Permission.Workspace.READ))).thenReturn(true);
         when(workspaces.getAll()).thenReturn(List.of(workspace("Before")), List.of(workspace("After")));
         navigate(IdentityWorkspaces.class);
@@ -156,7 +156,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void collectionRefresh_failureRetainsScopedFeedbackAndAllowsExplicitRecovery() {
+    void refreshCollection_whenReadFails_keepsScopedFeedbackAndSupportsExplicitRetry() {
         when(authorityChecker.hasAuthority(any(UniqueId.class), eq(Permission.Workspace.READ))).thenReturn(true);
         when(workspaces.getAll()).thenReturn(List.of(workspace("Before")))
                 .thenThrow(new IllegalStateException("private response"))
@@ -188,7 +188,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     @CsvSource({"workspaces,en", "workspaces,uk-UA", "applications,en", "applications,uk-UA",
             "roles,en", "roles,uk-UA", "channels,en", "channels,uk-UA",
             "templates,en", "templates,uk-UA", "permissions,en", "permissions,uk-UA"})
-    void collectionReadFailures_showLocalizedFeedbackAndRecoverToRealEmptyResults(String surface, String language) {
+    void refreshCollection_whenReadRecoversWithNoRows_replacesLocalizedFailureWithEmptyState(String surface, String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
@@ -251,7 +251,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void collectionWithoutDetailAccess_exposesNoNameLinkOrNavigationAffordance() {
+    void renderCollection_whenDetailAccessIsMissing_omitsNavigationAffordances() {
         when(workspaces.getAll()).thenReturn(List.of(workspace("Listed workspace")));
         navigate(IdentityWorkspaces.class);
         var grid = find(Grid.class).single();
@@ -264,7 +264,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void workspaceRow_opensDetailsWithoutANameLinkOrSelection() {
+    void openWorkspace_whenPlainRowIsClicked_opensDetailsWithoutSelecting() {
         var item = workspace("Workspace");
         when(authorityChecker.hasAuthority(item.getUniqueId(), Permission.Workspace.READ)).thenReturn(true);
         when(workspaces.getAll()).thenReturn(List.of(item));
@@ -280,7 +280,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void failedCreate_preservesDraftAndShowsPersistentSafeFeedback() {
+    void createWorkspace_whenSaveFails_keepsDraftAndShowsPersistentSafeFeedback() {
         when(authorityChecker.hasAuthority(Permission.Workspace.CREATE)).thenReturn(true);
         when(workspaces.getAll()).thenReturn(List.of());
         when(workspaces.create(any())).thenThrow(new IllegalStateException("private-remote-detail"));
@@ -312,7 +312,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @CsvSource({"workspace,en", "workspace,uk-UA", "application,en", "application,uk-UA"})
-    void detailTimestamps_shareLocalizedPresentationRefreshAndAccessLossClearing(String surface, String language) {
+    void refreshDetails_whenTimestampsChangeOrAccessIsLost_localizesCurrentValuesAndClearsDeniedData(String surface, String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         var created = java.time.Instant.EPOCH;
         var updated = created.plusSeconds(7200);
@@ -352,7 +352,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void datePickerAndSharedActions_areLocalized(String language) {
+    void localizeControls_whenLocaleChanges_updatesDatePickerAndSharedActions(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         var picker = localization.newDateTimePicker("Expires at (UTC)");
         assertThat(picker.getDatePickerI18n().getMonthNames().getFirst())
@@ -376,7 +376,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void telegramTransitions_focusLocalizedConsentRetryAndGreeting(String language) {
+    void navigateTelegram_whenAuthStateChanges_focusesLocalizedConsentRetryAndGreeting(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         var consentResult = mock(vg.identity.service.TelegramLoginService.Result.class);
         when(consentResult.outcome()).thenReturn(vg.identity.service.TelegramLoginService.Result.Outcome.CONSENT_REQUIRED);
@@ -434,7 +434,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void login_usesTheNativeLabeledHeadingAndRecoveryAction(String language) {
+    void openLogin_whenLocaleIsSelected_showsNativeHeadingAndLocalizedValidation(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         navigate(vg.identity.frontend.vaadin.auth.LoginView.class);
         var login = find(LoginForm.class).single();
@@ -451,7 +451,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void recoveryCompletion_focusesLocalizedNeutralStatusWithoutCallingTheServiceForBlankInput(String language) {
+    void submitRecovery_whenInputIsBlank_focusesLocalizedNeutralStatusWithoutCallingService(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         navigate(vg.identity.frontend.vaadin.auth.PasswordRecoveryRequestView.class);
         var submit = find(Button.class).all().stream()
@@ -480,7 +480,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @Test
     @SuppressWarnings({"rawtypes", "unchecked"})
-    void permissionInspector_lazyReadFailureHasScopedFeedback() {
+    void expandPermissionResource_whenLazyReadFails_showsScopedInspectorFeedback() {
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(users.findAll()).thenReturn(List.of(vg.identity.model.principal.IdentityInternalUser.builder()
                 .uniqueId(new UniqueId(9L)).username("Operator").build()));
@@ -499,7 +499,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
     @SuppressWarnings({"rawtypes", "unchecked"})
-    void permissionInspector_refreshRetainsExpandedResourceAndConfirmedValues(String language) {
+    void refreshPermissionInspector_whenResourceIsExpanded_preservesExpansionAndConfirmedValues(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(users.findAll()).thenReturn(List.of(vg.identity.model.principal.IdentityInternalUser.builder()
@@ -537,7 +537,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
     @SuppressWarnings({"rawtypes", "unchecked"})
-    void permissionResourcePicker_distinguishesFilteredEmptyAndFailedReads(String language) {
+    void filterPermissionResources_whenPickerIsEmptyOrReadFails_distinguishesTheOutcomes(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(users.findAll()).thenReturn(List.of(vg.identity.model.principal.IdentityInternalUser.builder()
@@ -574,7 +574,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void permissionAddition_validatesTheFirstRequiredSelectionWithoutWriting() {
+    void submitPermission_whenRequiredSelectionsAreMissing_validatesTheFirstSelectionWithoutWriting() {
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(users.findAll()).thenReturn(List.of(vg.identity.model.principal.IdentityInternalUser.builder()
                 .uniqueId(new UniqueId(9L)).username("Operator").build()));
@@ -591,7 +591,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     @CsvSource({"en,workspace-create", "uk-UA,workspace-create", "en,workspace-edit", "uk-UA,workspace-edit",
             "en,role", "uk-UA,role", "en,template", "uk-UA,template", "en,bot-edit", "uk-UA,bot-edit",
             "en,key", "uk-UA,key"})
-    void binderDialogs_clearCorrectedValidationWithoutSaving(String language, String surface) {
+    void editBinderFields_whenInvalidValuesAreCorrected_clearsValidationWithoutSaving(String language, String surface) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
@@ -640,7 +640,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void binderDialog_requestFailureRemainsAfterDraftCorrection(String language) {
+    void editBinderDraft_whenRequestFailed_keepsFeedbackAfterCorrection(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         var attempts = new java.util.concurrent.atomic.AtomicInteger();
@@ -670,7 +670,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     @ParameterizedTest
     @CsvSource({"en,false", "en,true", "uk-UA,false", "uk-UA,true"})
     @SuppressWarnings({"rawtypes", "unchecked"})
-    void permissionAddition_correctedValidationClearsButRequestFailurePersists(String language, boolean failedWrite) {
+    void editPermissionDraft_whenCorrectingInvalidInput_clearsValidationAndKeepsRequestFailure(String language, boolean failedWrite) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(users.findAll()).thenReturn(List.of(vg.identity.model.principal.IdentityInternalUser.builder()
@@ -720,7 +720,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void failedTemplateSave_retainsTheLongDraftAndBringsFeedbackIntoView(String language) {
+    void saveTemplate_whenLongDraftFails_retainsDraftAndBringsFeedbackIntoView(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         var template = vg.identity.model.IdentityRoleTemplate.builder().id(1L).name("Fixture template")
@@ -767,7 +767,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void permissionInspector_focusesItsRefreshWithoutChangingPermissions(String language) {
+    void openPermissionInspector_whenDialogIsReady_focusesRefreshWithoutChangingPermissions(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         var user = vg.identity.model.principal.IdentityInternalUser.builder().uniqueId(new UniqueId(9L))
@@ -796,7 +796,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @CsvSource({"en,true", "uk-UA,true", "en,false", "uk-UA,false"})
-    void claimsPicker_focusesAvailableSelectionOrCancelOnLoadFailure(String language, boolean available) {
+    void openClaimsPicker_whenLoadCompletes_focusesSelectionOrCancelOnFailure(String language, boolean available) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
@@ -838,7 +838,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @CsvSource({"en,true", "uk-UA,true", "en,false", "uk-UA,false"})
-    void roleEditors_readOnlyNamesRetainTheirValueWhenSavingDescriptions(String language, boolean template) {
+    void saveRoleDescription_whenNameIsReadOnly_preservesTheName(String language, boolean template) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
@@ -894,7 +894,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
     @SuppressWarnings({"rawtypes", "unchecked"})
-    void permissionAddition_focusesAnOptionWhenPermissionsAreMissingWithoutGranting(String language) {
+    void submitPermission_whenPermissionsAreMissing_focusesAnOptionWithoutGranting(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(users.findAll()).thenReturn(List.of(vg.identity.model.principal.IdentityInternalUser.builder()
@@ -931,7 +931,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void applicationCreation_navigatesToTheCreatedDetailsAfterClosingTheDraft() {
+    void createApplication_whenSaveSucceeds_closesDraftAndNavigatesToTheCreatedDetails() {
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
         var app = vg.identity.model.IdentityApplication.builder().uniqueId(new UniqueId(42L))
@@ -956,7 +956,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
             "uk-UA,admin/users,Керуйте користувачами на вкладці «Користувачі» робочого простору.",
             "uk-UA,admin/users-channels,Переглядайте канали користувачів на вкладці «Користувачі» робочого простору."
     })
-    void placeholderPages_provideLocalizedGuidanceWithoutManagementCommands(String language, String route, String message) {
+    void openPlaceholderPages_whenLocalized_showsGuidanceWithoutManagementCommands(String language, String route, String message) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         com.vaadin.flow.component.UI.getCurrent().navigate(route);
         assertThat(find(com.vaadin.flow.component.html.Span.class).all())
@@ -974,7 +974,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
             "uk-UA,EMAIL,false,Електронна пошта,Очікує підтвердження", "uk-UA,EMAIL,true,Електронна пошта,Підтверджено",
             "uk-UA,TELEGRAM_USER,false,Telegram,Очікує підтвердження", "uk-UA,TELEGRAM_USER,true,Telegram,Підтверджено"
     })
-    void workspaceChannels_localizeTypesAndVerificationStates(String language, vg.identity.model.IdentityChannelType type,
+    void openWorkspaceChannels_whenDataIsLoaded_localizesTypesAndVerificationStates(String language, vg.identity.model.IdentityChannelType type,
                                                              boolean verified, String typeLabel, String statusLabel) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
@@ -992,7 +992,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void membershipEmail_localizedNativeAndRequiredErrorsBlockInvitationAndFailedRequestRetainsDraft(String language) {
+    void submitMembershipEmail_whenInvalidOrRequestFails_blocksInvalidInputAndRetainsFailedDraft(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
@@ -1048,7 +1048,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"applications", "roles", "users"})
-    void workspaceHeaderRefresh_updatesOnlyTheActiveCollectionWithoutDuplicateButtons(String selected) {
+    void refreshWorkspace_whenTabIsActive_updatesOnlyThatCollectionWithoutDuplicateButtons(String selected) {
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
         var value = new java.util.concurrent.atomic.AtomicReference<>("Before");
@@ -1099,7 +1099,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     @SuppressWarnings({"unchecked", "rawtypes"})
-    void roleDescriptionRefresh_showsTheFullValueAndKeepsPermissionsExpanded(boolean template) {
+    void refreshRoles_whenDescriptionChanges_showsFullValueAndKeepsPermissionsExpanded(boolean template) {
         var workspace = workspace("Fixture workspace");
         var description = "Application scope " + "x".repeat(130);
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
@@ -1139,7 +1139,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"roles", "users"})
-    void workspaceTabPermissionLoss_replacesTheDeniedTabInBrowserHistory(String selected) {
+    void refreshWorkspace_whenActiveTabAccessIsLost_replacesTheDeniedTabInHistory(String selected) {
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
         when(workspaces.getById(any())).thenReturn(workspace("Workspace"));
@@ -1158,7 +1158,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void workspaceRefresh_readLossClearsPreviouslyVisibleProtectedData() {
+    void refreshWorkspace_whenWorkspaceReadAccessIsLost_clearsProtectedData() {
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
         when(workspaces.getById(any())).thenReturn(workspace("Protected workspace"))
@@ -1173,7 +1173,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void workspaceEdit_updatesMetadataWithoutResettingTheSelectedTab() {
+    void saveWorkspaceEdit_whenAnotherTabIsSelected_updatesMetadataAndKeepsTab() {
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
         when(workspaces.getById(any())).thenReturn(workspace("Before"));
@@ -1189,7 +1189,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void applicationKeyExpiry_explainsIncompleteRequiredAndPastValuesWithoutIssuing(String language) {
+    void generateApplicationKey_whenExpiryIsInvalid_explainsTheProblemWithoutIssuing(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
@@ -1233,7 +1233,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void applicationKeyIssuance_keepsTheOneTimeResultOpenAndReadOnly() {
+    void generateApplicationKey_whenIssuanceSucceeds_keepsTheOneTimeResultOpenAndReadOnly() {
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
         var app = vg.identity.model.IdentityApplication.builder().uniqueId(new UniqueId(42L))
@@ -1291,7 +1291,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void applicationKeysDeepLink_wiresConfirmedRevocationAndReadOnlyPermissionChanges() {
+    void openApplicationKeys_whenDeepLinked_enforcesConfirmationAndUpdatesReadOnlyAccess() {
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
         var app = vg.identity.model.IdentityApplication.builder().uniqueId(new UniqueId(42L))
@@ -1331,7 +1331,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void publicConsentRoute_requiresAnExplicitClientChangeThenFocusesCredentials(String language) {
+    void submitConsent_whenAClientChangeIsRequired_advancesOnlyOnExplicitInputAndFocusesCredentials(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         var info = mock(vg.identity.model.IdentityAction.ConfirmEmailInfo.class);
         when(info.suggestedDisplayName()).thenReturn("Fixture");
@@ -1358,7 +1358,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     }
 
     @Test
-    void telegramMissingEnvironment_isRetryableWithoutCallingAuthentication() {
+    void authenticateTelegram_whenEnvironmentIsMissing_offersRetryWithoutCallingAuthentication() {
         navigate(vg.identity.frontend.vaadin.auth.TelegramAuthView.class);
         find(vg.identity.frontend.vaadin.auth.TelegramAuthView.class).single().authenticate("");
         verifyNoInteractions(telegram);
@@ -1367,7 +1367,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk-UA"})
-    void publicProvisioningRoute_retainsFailedInputThenFocusesSuccessfulCompletion(String language) {
+    void provisionUser_whenInitialSubmissionFails_retainsInputThenFocusesSuccessfulCompletion(String language) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         var info = mock(vg.identity.model.IdentityAction.ConfirmEmailInfo.class);
         when(info.actionKey()).thenReturn("fixture-consent");
@@ -1420,7 +1420,7 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"admin/user-permissions", "admin/role-templates", "roles", "users"})
-    void administrationRoutes_wireSharedRefreshAndHeadings(String route) {
+    void navigateAdministration_whenOpeningManagedRoutes_showsSharedRefreshAndHeadings(String route) {
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
         when(workspaces.getById(any())).thenReturn(workspace("Workspace"));

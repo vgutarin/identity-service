@@ -19,7 +19,8 @@ public class IdentityAction {
     public record BindTelegramInfo(
             Long tokenId,
             TelegramBot telegramBot,
-            IdentityPrincipalEntity principal
+            IdentityPrincipalEntity principal,
+            Integer userVersion
     ) {
     }
 

@@ -1,5 +1,6 @@
 package vg.identity.service;
 
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +14,7 @@ import vg.identity.model.PasswordPolicy;
 import vg.identity.model.TelegramUserPrincipal;
 import vg.identity.model.UserProvisioningDetails;
 import vg.identity.repository.IdentityUserChannelRepository;
+import vg.identity.repository.IdentityUserRepository;
 
 import java.net.URI;
 import java.time.Clock;
@@ -34,6 +36,7 @@ import java.time.Clock;
 public class IdentityActionTokenProcessorService {
 
     private final IdentityUserChannelRepository channelRepository;
+    private final IdentityUserRepository userRepository;
     private final IdentityUserService userService;
     private final IdentityUserChannelService channelService;
     private final IdentityActionTokenService actionTokenService;
@@ -107,6 +110,7 @@ public class IdentityActionTokenProcessorService {
                 : telegramUserEntity != null
                         ? telegramUserEntity
                         : userService.getOrCreateEntityForEmailChannel(emailChannel.getChannelUserId(), provisioning);
+        user = lockUser(user);
         channelService.attachUser(emailChannel, user);
 
         if (channelService.bindTelegramUser(telegramUser, user)
@@ -157,11 +161,15 @@ public class IdentityActionTokenProcessorService {
 
     private IdentityUserEntity resolveEmailUser(IdentityUserChannelEntity channel, UserProvisioningDetails provisioning) {
         var existing = findEmailUser(channel);
-        var user = existing != null
+        var user = lockUser(existing != null
                 ? existing
-                : userService.getOrCreateEntityForEmailChannel(channel.getChannelUserId(), provisioning);
+                : userService.getOrCreateEntityForEmailChannel(channel.getChannelUserId(), provisioning));
         channelService.attachUser(channel, user);
         return user;
+    }
+
+    private IdentityUserEntity lockUser(IdentityUserEntity user) {
+        return userRepository.findByUniqueIdForUpdate(user.getUniqueId()).orElseThrow(EntityNotFoundException::new);
     }
 
     private IdentityUserEntity findEmailUser(IdentityUserChannelEntity channel) {

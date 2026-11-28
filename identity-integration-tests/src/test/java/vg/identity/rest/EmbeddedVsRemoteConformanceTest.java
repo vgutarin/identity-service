@@ -46,7 +46,7 @@ class EmbeddedVsRemoteConformanceTest extends BaseIntegrationTest {
     }
 
     @Test
-    void me_embeddedAndRemote_returnEquivalentMetadata() {
+    void me_whenCalledThroughEmbeddedAndRemoteApis_returnsEquivalentMetadata() {
         var application = createApplicationWithApiKey();
 
         var remote = remoteApi.me();
@@ -60,7 +60,7 @@ class EmbeddedVsRemoteConformanceTest extends BaseIntegrationTest {
     }
 
     @Test
-    void authenticateTelegram_preConsent_embeddedAndRemote_returnEquivalentProvisionalPrincipal() throws Exception {
+    void authenticateTelegram_whenConsentIsPending_returnsEquivalentProvisionalPrincipals() throws Exception {
         var application = createApplicationWithApiKey("{\"token\":\"" + BOT_TOKEN + "\"}");
         var request = TelegramAuthenticationRequest.builder()
                 .telegramInitData(telegramInitData(BOT_TOKEN, TELEGRAM_USER))
@@ -76,7 +76,7 @@ class EmbeddedVsRemoteConformanceTest extends BaseIntegrationTest {
     }
 
     @Test
-    void authenticateTelegram_established_embeddedAndRemote_returnEquivalentEstablishedPrincipal() throws Exception {
+    void authenticateTelegram_whenPrincipalIsEstablished_returnsEquivalentEstablishedPrincipals() throws Exception {
         var application = createApplicationWithApiKey("{\"token\":\"" + BOT_TOKEN + "\"}");
         var request = TelegramAuthenticationRequest.builder()
                 .telegramInitData(telegramInitData(BOT_TOKEN, TELEGRAM_USER))
@@ -93,7 +93,7 @@ class EmbeddedVsRemoteConformanceTest extends BaseIntegrationTest {
     }
 
     @Test
-    void telegramPhone_embeddedAndRemote_useTheSameDisclosureAndRevocationBoundary() throws Exception {
+    void telegramPhone_whenAccessIsGrantedAndRevoked_enforcesEquivalentDisclosureBoundaries() throws Exception {
         var application = createApplicationWithApiKey("{\"token\":\"" + BOT_TOKEN + "\"}");
         var request = TelegramAuthenticationRequest.builder()
                 .telegramInitData(telegramInitData(BOT_TOKEN, TELEGRAM_USER))

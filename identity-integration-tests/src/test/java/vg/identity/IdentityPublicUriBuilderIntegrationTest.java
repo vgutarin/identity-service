@@ -13,7 +13,7 @@ class IdentityPublicUriBuilderIntegrationTest extends BaseIntegrationTest {
     private IdentityPublicUriBuilder publicUriBuilder;
 
     @Test
-    void publicUriBuilder_usesTheApplicationConfiguredExternalOrigin() {
+    void build_whenExternalOriginIsConfigured_usesThatOrigin() {
         assertThat(publicUriBuilder.build("/api/v1/telegram/webhooks/42").toString())
                 .isEqualTo("https://identity.example.test/identity/api/v1/telegram/webhooks/42");
     }

@@ -5,12 +5,15 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vg.identity.audit.TelegramAuthenticationAuditor;
 import vg.identity.entity.IdentityUserEntity;
 import vg.identity.model.IdentityAction;
 import vg.identity.model.principal.IdentityInternalUser;
 import vg.identity.model.UserProvisioningDetails;
 import vg.identity.model.application.TelegramBot;
+import vg.identity.repository.IdentityUserChannelRepository;
 import vg.identity.repository.IdentityUserRepository;
+import vg.unique.id.model.UniqueId;
 
 import java.time.Clock;
 
@@ -42,7 +45,9 @@ public class TelegramLoginService {
     private final IdentityUserService userService;
     private final IdentityUserAuthorityService authorityService;
     private final IdentityUserRepository userRepository;
+    private final IdentityUserChannelRepository channelRepository;
     private final IdentityApplicationUserService applicationUserService;
+    private final TelegramAuthenticationAuditor audit;
     private final String telegramBotName;
     private final Clock clock;
 
@@ -55,7 +60,9 @@ public class TelegramLoginService {
             IdentityUserService userService,
             IdentityUserAuthorityService authorityService,
             IdentityUserRepository userRepository,
+            IdentityUserChannelRepository channelRepository,
             IdentityApplicationUserService applicationUserService,
+            TelegramAuthenticationAuditor audit,
             @Value("${identity.telegram.bot.name:}") String telegramBotName,
             Clock clock
     ) {
@@ -67,7 +74,9 @@ public class TelegramLoginService {
         this.userService = userService;
         this.authorityService = authorityService;
         this.userRepository = userRepository;
+        this.channelRepository = channelRepository;
         this.applicationUserService = applicationUserService;
+        this.audit = audit;
         this.telegramBotName = telegramBotName;
         this.clock = clock;
     }
@@ -111,7 +120,7 @@ public class TelegramLoginService {
 
         var bindInfo = actionTokenService.findBindTelegramActionInfo(actionKey);
         if (bindInfo != null) {
-            return handleBindTelegram(bindInfo, initData, consentGranted);
+            return handleBindTelegram(actionKey, bindInfo, initData, consentGranted);
         }
 
         log.warn("No Telegram action found");
@@ -156,21 +165,27 @@ public class TelegramLoginService {
         return Result.authenticated(toAuthenticatedUser(bot, user));
     }
 
-    private Result handleBindTelegram(IdentityAction.BindTelegramInfo info, String initData, boolean consentGranted) {
-        var user = userRepository.findById(info.principal().getUniqueId()).orElse(null);
-        if (user == null) {
-            log.warn("User {} is not found for bind-telegram action {}", info.principal().getUniqueId(), info.tokenId());
-            return Result.failed();
-        }
-
-        if (user.getConsentToKeepPersonalDataAt() == null && !consentGranted) {
-            return Result.consentRequired();
-        }
-
+    private Result handleBindTelegram(String actionKey, IdentityAction.BindTelegramInfo info, String initData, boolean consentGranted) {
         var telegramUser = telegramAuthenticationService.parseUser(info.telegramBot(), initData).orElse(null);
         if (telegramUser == null) {
             log.warn("Telegram init data is invalid for bind-telegram action {}", info.tokenId());
             return Result.failed();
+        }
+
+        var userId = info.principal().getUniqueId();
+        var user = userRepository.findByUniqueIdForUpdate(userId).filter(IdentityAccountService::activeHuman).orElse(null);
+        if (user == null || actionTokenService.findBindTelegramActionForUpdate(actionKey, userId) == null) {
+            return Result.failed();
+        }
+
+        var channels = channelRepository.findAccountChannelsForBinding(userId);
+        if (IdentityAccountService.telegramLinked(channels) || (info.userVersion() != null
+                && (user.getVersion() != info.userVersion()
+                || IdentityAccountService.localBindingStatus(user, channels) != IdentityAccountService.TelegramStatus.AVAILABLE))) {
+            return Result.failed();
+        }
+        if (user.getConsentToKeepPersonalDataAt() == null && !consentGranted) {
+            return Result.consentRequired();
         }
 
         var bindResult = channelService.bindTelegramUser(telegramUser, user);
@@ -184,6 +199,7 @@ public class TelegramLoginService {
             userRepository.save(user);
         }
         actionTokenProcessorService.consumeAction(info.tokenId());
+        audit.bindingCompletedAfterCommit(info.telegramBot().applicationId(), new UniqueId(userId));
 
         return Result.authenticated(toAuthenticatedUser(info.telegramBot(), user));
     }

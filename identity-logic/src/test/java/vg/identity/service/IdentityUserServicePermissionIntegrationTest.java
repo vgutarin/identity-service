@@ -33,7 +33,7 @@ class IdentityUserServicePermissionIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void publicMethods_areSecuredWithExpectedPreAuthorizeExpressions() {
+    void checkAuthorization_whenInspectingPublicMethods_findsExpectedPreAuthorizeExpressions() {
         var expectedExpressions = Map.of(
                 "create(IdentityInternalUser)", "@authorityChecker.hasAuthority('" + Permission.User.CREATE + "')",
                 "update(IdentityInternalUser)", "@authorityChecker.hasAuthority('" + Permission.User.UPDATE + "')",

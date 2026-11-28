@@ -5,15 +5,19 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import vg.identity.audit.TelegramAuthenticationAuditor;
+import vg.identity.entity.IdentityActionTokenEntity;
 import vg.identity.entity.IdentityPrincipalEntity;
 import vg.identity.entity.IdentityUserEntity;
 import vg.identity.model.IdentityAction;
+import vg.identity.model.principal.IdentityInternalPrincipalStatus;
 import vg.identity.model.principal.IdentityInternalPrincipalType;
 import vg.identity.model.principal.IdentityInternalUser;
 import vg.identity.model.TelegramUserPrincipal;
 import vg.identity.model.UserProvisioningDetails;
 import vg.identity.model.application.TelegramBot;
 import vg.identity.model.application.TelegramBotWithUri;
+import vg.identity.repository.IdentityUserChannelRepository;
 import vg.identity.repository.IdentityUserRepository;
 import vg.unique.id.model.UniqueId;
 
@@ -45,6 +49,8 @@ class TelegramLoginServiceTest {
     @Mock private IdentityUserService userService;
     @Mock private IdentityUserAuthorityService authorityService;
     @Mock private IdentityUserRepository userRepository;
+    @Mock private IdentityUserChannelRepository channelRepository;
+    @Mock private TelegramAuthenticationAuditor audit;
     @Mock private IdentityApplicationUserService applicationUserService;
 
     private TelegramLoginService service;
@@ -60,7 +66,9 @@ class TelegramLoginServiceTest {
                 userService,
                 authorityService,
                 userRepository,
+                channelRepository,
                 applicationUserService,
+                audit,
                 BOT_NAME,
                 Clock.fixed(NOW, ZoneOffset.UTC)
         );
@@ -100,8 +108,8 @@ class TelegramLoginServiceTest {
         var telegramUser = TelegramUserPrincipal.builder().id(42L).build();
         var user = IdentityInternalUser.builder().uniqueId(new UniqueId(17L)).build();
         when(telegramAuthenticationService.findStartParam(INIT_DATA)).thenReturn(ACTION_KEY);
-        when(actionTokenService.findBindTelegramActionInfo(ACTION_KEY)).thenReturn(new IdentityAction.BindTelegramInfo(7L, bot, principal));
-        when(userRepository.findById(17L)).thenReturn(Optional.of(userEntity));
+        when(actionTokenService.findBindTelegramActionInfo(ACTION_KEY)).thenReturn(new IdentityAction.BindTelegramInfo(7L, bot, principal, null));
+        stubLockedBinding(userEntity);
         when(telegramAuthenticationService.parseUser(bot, INIT_DATA)).thenReturn(Optional.of(telegramUser));
         when(channelService.bindTelegramUser(telegramUser, userEntity)).thenReturn(IdentityUserChannelService.TelegramBindResult.SUCCESS);
         when(userService.toModel(userEntity)).thenReturn(user);
@@ -136,7 +144,7 @@ class TelegramLoginServiceTest {
     void login_whenBotNameNotConfigured_returnsFailed() {
         var serviceWithoutBot = new TelegramLoginService(
                 actionTokenService, actionTokenProcessorService, telegramAuthenticationService, telegramBotLookupService,
-                channelService, userService, authorityService, userRepository, applicationUserService, "",
+                channelService, userService, authorityService, userRepository, channelRepository, applicationUserService, audit, "",
                 Clock.fixed(NOW, ZoneOffset.UTC)
         );
         when(telegramAuthenticationService.findStartParam(INIT_DATA)).thenReturn(null);
@@ -167,7 +175,8 @@ class TelegramLoginServiceTest {
     void login_whenBindTelegramActionAndConsentMissing_returnsConsentRequired() {
         stubAction();
         when(actionTokenService.findBindTelegramActionInfo(ACTION_KEY)).thenReturn(bindInfo());
-        when(userRepository.findById(17L)).thenReturn(Optional.of(userEntity(17L, null)));
+        stubLockedBinding(userEntity(17L, null));
+        when(telegramAuthenticationService.parseUser(bindInfo().telegramBot(), INIT_DATA)).thenReturn(Optional.of(telegramUser()));
 
         assertThat(service.login(INIT_DATA, false).outcome()).isEqualTo(TelegramLoginService.Result.Outcome.CONSENT_REQUIRED);
         verify(channelService, never()).bindTelegramUser(any(), any());
@@ -180,7 +189,7 @@ class TelegramLoginServiceTest {
         var telegramUser = telegramUser();
         stubAction();
         when(actionTokenService.findBindTelegramActionInfo(ACTION_KEY)).thenReturn(bindInfo());
-        when(userRepository.findById(17L)).thenReturn(Optional.of(entity));
+        stubLockedBinding(entity);
         when(telegramAuthenticationService.parseUser(bindInfo().telegramBot(), INIT_DATA)).thenReturn(Optional.of(telegramUser));
         when(channelService.bindTelegramUser(telegramUser, entity)).thenReturn(IdentityUserChannelService.TelegramBindResult.SUCCESS);
         when(userService.toModel(entity)).thenReturn(identityUser());
@@ -195,7 +204,8 @@ class TelegramLoginServiceTest {
     void login_whenBindTelegramActionAndUserMissing_returnsFailed() {
         stubAction();
         when(actionTokenService.findBindTelegramActionInfo(ACTION_KEY)).thenReturn(bindInfo());
-        when(userRepository.findById(17L)).thenReturn(Optional.empty());
+        when(telegramAuthenticationService.parseUser(bindInfo().telegramBot(), INIT_DATA)).thenReturn(Optional.of(telegramUser()));
+        when(userRepository.findByUniqueIdForUpdate(17L)).thenReturn(Optional.empty());
 
         assertThat(service.login(INIT_DATA, true).outcome()).isEqualTo(TelegramLoginService.Result.Outcome.FAILED);
         verify(channelService, never()).bindTelegramUser(any(), any());
@@ -205,7 +215,6 @@ class TelegramLoginServiceTest {
     void login_whenBindTelegramActionAndInitDataInvalid_returnsFailed() {
         stubAction();
         when(actionTokenService.findBindTelegramActionInfo(ACTION_KEY)).thenReturn(bindInfo());
-        when(userRepository.findById(17L)).thenReturn(Optional.of(userEntity(17L, NOW)));
         when(telegramAuthenticationService.parseUser(bindInfo().telegramBot(), INIT_DATA)).thenReturn(Optional.empty());
 
         assertThat(service.login(INIT_DATA, true).outcome()).isEqualTo(TelegramLoginService.Result.Outcome.FAILED);
@@ -218,7 +227,7 @@ class TelegramLoginServiceTest {
         var telegramUser = telegramUser();
         stubAction();
         when(actionTokenService.findBindTelegramActionInfo(ACTION_KEY)).thenReturn(bindInfo());
-        when(userRepository.findById(17L)).thenReturn(Optional.of(entity));
+        stubLockedBinding(entity);
         when(telegramAuthenticationService.parseUser(bindInfo().telegramBot(), INIT_DATA)).thenReturn(Optional.of(telegramUser));
         when(channelService.bindTelegramUser(telegramUser, entity))
                 .thenReturn(IdentityUserChannelService.TelegramBindResult.CHANNEL_ATTACHED_TO_ANOTHER_USER);
@@ -353,12 +362,21 @@ class TelegramLoginServiceTest {
         return new IdentityAction.BindTelegramInfo(
                 7L,
                 TelegramBot.builder().token("action-token").build(),
-                IdentityPrincipalEntity.builder().uniqueId(17L).type(IdentityInternalPrincipalType.USER).build()
+                IdentityPrincipalEntity.builder().uniqueId(17L).type(IdentityInternalPrincipalType.USER).build(),
+                null
         );
     }
 
+    private void stubLockedBinding(IdentityUserEntity entity) {
+        when(userRepository.findByUniqueIdForUpdate(entity.getUniqueId())).thenReturn(Optional.of(entity));
+        when(actionTokenService.findBindTelegramActionForUpdate(ACTION_KEY, entity.getUniqueId()))
+                .thenReturn(IdentityActionTokenEntity.builder().id(7L).build());
+    }
+
     private static IdentityUserEntity userEntity(long id, Instant consentAt) {
-        return IdentityUserEntity.builder().uniqueId(id).consentToKeepPersonalDataAt(consentAt).build();
+        return IdentityUserEntity.builder().uniqueId(id).consentToKeepPersonalDataAt(consentAt)
+                .principal(IdentityPrincipalEntity.builder().uniqueId(id).type(IdentityInternalPrincipalType.USER)
+                        .status(IdentityInternalPrincipalStatus.ACTIVE).build()).build();
     }
 
     private static IdentityInternalUser identityUser() {

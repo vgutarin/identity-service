@@ -25,13 +25,13 @@ class AuthorityCheckerIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(username = USERNAME, roles = "OWNER")
-    void hasAuthority_withScopeAndUserIsOwner_returnsTrue() {
+    void hasAuthority_whenUserOwnsTheResource_returnsTrue() {
         assertThat(authorityChecker.hasAuthority(new UniqueId(Long.MAX_VALUE), "anything")).isTrue();
     }
 
     @Test
     @WithMockUser(username = USERNAME, roles = "USER")
-    void hasAuthority_withWorkspaceScopeAndUserHasAssignedRolePermissionOnWorkspace_returnsTrue() {
+    void hasAuthority_whenWorkspaceRoleGrantsPermission_allowsWorkspaceScope() {
         var user = createIdentityUser(USERNAME);
         var workspace = createWorkspace();
         var permissionName = permissionName();
@@ -43,7 +43,7 @@ class AuthorityCheckerIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(username = USERNAME, roles = "USER")
-    void hasAuthority_withApplicationScopeAndUserHasAssignedRolePermissionOnWorkspace_returnsTrue() {
+    void hasAuthority_whenWorkspaceRoleGrantsPermission_allowsApplicationScope() {
         var user = createIdentityUser(USERNAME);
         var workspace = createWorkspace();
         var application = createApplication(workspace);
@@ -56,7 +56,7 @@ class AuthorityCheckerIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(username = USERNAME, roles = "USER")
-    void hasAuthority_withApplicationScopeAndUserHasAssignedRolePermissionOnApplication_returnsTrue() {
+    void hasAuthority_whenApplicationRoleGrantsPermission_allowsApplicationScope() {
         var user = createIdentityUser(USERNAME);
         var workspace = createWorkspace();
         var application = createApplication(workspace);
@@ -69,7 +69,7 @@ class AuthorityCheckerIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(username = USERNAME, roles = "USER")
-    void hasAuthority_withWorkspacePermissionAssignedToOneWorkspace_returnsTrueOnlyForAssignedWorkspaceScope() {
+    void hasAuthority_whenPermissionIsAssignedToOneWorkspace_allowsOnlyThatWorkspace() {
         var user = createIdentityUser(USERNAME);
         var allowedWorkspace = createWorkspace();
         var allowedApplication = createApplication(allowedWorkspace);
@@ -87,7 +87,7 @@ class AuthorityCheckerIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(username = USERNAME, roles = "USER")
-    void hasAuthority_withApplicationPermissionAssignedToOneApplication_returnsTrueOnlyForAssignedApplicationScope() {
+    void hasAuthority_whenPermissionIsAssignedToOneApplication_allowsOnlyThatApplication() {
         var user = createIdentityUser(USERNAME);
         var workspace = createWorkspace();
         var allowedApplication = createApplication(workspace);
@@ -102,7 +102,7 @@ class AuthorityCheckerIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(username = USERNAME, roles = "USER")
-    void hasAuthority_withScopeAndPermissionIsNotAssigned_returnsFalse() {
+    void hasAuthority_whenScopedPermissionIsNotAssigned_returnsFalse() {
         createIdentityUser(USERNAME);
         var workspace = createWorkspace();
 
@@ -111,7 +111,7 @@ class AuthorityCheckerIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(username = USERNAME, roles = "USER")
-    void hasAuthority_withScopeAndResourceIsUnknown_returnsFalse() {
+    void hasAuthority_whenScopedResourceIsUnknown_returnsFalse() {
         createIdentityUser(USERNAME);
 
         assertThat(authorityChecker.hasAuthority(new UniqueId(Long.MAX_VALUE), permissionName())).isFalse();

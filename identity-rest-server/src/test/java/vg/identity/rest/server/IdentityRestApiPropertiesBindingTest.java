@@ -18,13 +18,13 @@ class IdentityRestApiPropertiesBindingTest {
             .withConfiguration(AutoConfigurations.of(IdentityRestApiAutoConfig.class));
 
     @Test
-    void startupFails_whenEnabledValueIsNotBoolean() {
+    void bind_whenEnabledValueIsNotBoolean_failsStartup() {
         runner.withPropertyValues("identity.rest.api.enabled=maybe")
                 .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
-    void bindsDisabled_whenPropertyAbsent() {
+    void bind_whenEnabledPropertyIsAbsent_defaultsToDisabled() {
         runner.run(context -> {
             assertThat(context).hasNotFailed();
             assertThat(context.getBean(IdentityRestApiProperties.class).isEnabled()).isFalse();
@@ -32,7 +32,7 @@ class IdentityRestApiPropertiesBindingTest {
     }
 
     @Test
-    void bindsEnabled_whenPropertyTrue() {
+    void bind_whenEnabledPropertyIsTrue_enablesRestApi() {
         runner.withPropertyValues("identity.rest.api.enabled=true")
                 .run(context -> {
                     assertThat(context).hasNotFailed();

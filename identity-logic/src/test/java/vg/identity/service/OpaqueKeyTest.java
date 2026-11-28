@@ -14,7 +14,7 @@ class OpaqueKeyTest {
     private static final String ZERO_SECRET = "A".repeat(43);
 
     @Test
-    void format_producesIdSeparatorAndUnpaddedBase64UrlSecret() {
+    void format_whenGivenIdAndSecret_joinsIdAndUnpaddedBase64UrlSecret() {
         var secret = secretOf(1);
 
         var value = OpaqueKey.format("42", '_', secret);
@@ -24,7 +24,7 @@ class OpaqueKeyTest {
     }
 
     @Test
-    void formatThenParse_roundTripsIdAndSecret() {
+    void parse_whenTokenWasFormatted_restoresIdAndSecret() {
         var secret = secretOf(7);
 
         var parsed = OpaqueKey.parse(OpaqueKey.format("12345", '.', secret), '.').orElseThrow();
@@ -34,7 +34,7 @@ class OpaqueKeyTest {
     }
 
     @Test
-    void parse_splitsAtFixedOffsetSoIdMayContainTheSeparator() {
+    void parse_whenIdContainsTheSeparator_usesTheFixedSecretOffset() {
         // The id half is opaque to the helper; splitting from the right at the fixed secret length
         // recovers it correctly even when it contains the separator character itself.
         var secret = secretOf(3);
@@ -73,7 +73,7 @@ class OpaqueKeyTest {
     }
 
     @Test
-    void newSecret_returns32IndependentRandomBytes() {
+    void newSecret_whenCalledTwice_returnsIndependent32ByteSecrets() {
         var first = OpaqueKey.newSecret();
         var second = OpaqueKey.newSecret();
 
@@ -84,7 +84,7 @@ class OpaqueKeyTest {
     }
 
     @Test
-    void sha256_matchesKnownVectorAndIsDeterministic() {
+    void sha256_whenInputIsKnown_matchesTheExpectedDigestOnEveryCall() {
         var input = "abc".getBytes(StandardCharsets.US_ASCII);
 
         var digest = OpaqueKey.sha256(input);
@@ -96,7 +96,7 @@ class OpaqueKeyTest {
     }
 
     @Test
-    void sha256_differsForDifferentInput() {
+    void sha256_whenInputsDiffer_returnsDifferentDigests() {
         assertThat(OpaqueKey.sha256(secretOf(1))).isNotEqualTo(OpaqueKey.sha256(secretOf(2)));
     }
 

@@ -14,7 +14,7 @@ class ConfirmEmailMailFactoryTest {
     private final ConfirmEmailMailFactory factory = new ConfirmEmailMailFactory();
 
     @Test
-    void create_withTelegramLink_buildsBilingualHtmlWithPreferredTelegramAndWebLinks() {
+    void create_whenTelegramLinkIsAvailable_buildsBilingualHtmlWithPreferredTelegramAndWebLinks() {
         var email = factory.create("john@example.com", URI.create(WEB_URL), URI.create(TELEGRAM_URL));
 
         assertThat(email.to()).containsExactly("john@example.com");
@@ -40,7 +40,7 @@ class ConfirmEmailMailFactoryTest {
     }
 
     @Test
-    void create_withoutTelegramLink_buildsWebOnlyBilingualHtml() {
+    void create_whenTelegramLinkIsAbsent_buildsWebOnlyBilingualHtml() {
         var email = factory.create("john@example.com", URI.create(WEB_URL), null);
 
         assertThat(email.html()).isTrue();
@@ -55,7 +55,7 @@ class ConfirmEmailMailFactoryTest {
     }
 
     @Test
-    void create_escapesAmpersandsInUrlsForHtmlAttributeContext() {
+    void create_whenUrlsContainAmpersands_escapesThemInHtmlAttributes() {
         var email = factory.create("john@example.com", URI.create("https://id.example/verify?id=1&x=2"), null);
 
         assertThat(email.body()).contains("https://id.example/verify?id=1&amp;x=2");

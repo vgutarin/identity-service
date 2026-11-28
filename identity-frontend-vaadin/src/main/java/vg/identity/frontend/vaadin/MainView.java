@@ -26,10 +26,12 @@ import vg.identity.frontend.vaadin.admin.IdentityUserPermissions;
 import vg.identity.frontend.vaadin.admin.IdentityUsers;
 import vg.identity.frontend.vaadin.admin.IdentityUsersChannels;
 import vg.identity.frontend.vaadin.admin.IdentityWorkspaces;
+import vg.identity.frontend.vaadin.auth.AccountProfileView;
 import vg.identity.frontend.vaadin.auth.LoginView;
 import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.ui.LocalePicker;
 import vg.identity.frontend.vaadin.ui.ThemePicker;
+import vg.identity.model.principal.IdentityInternalUser;
 
 @PermitAll
 public class MainView extends AppLayout implements AfterNavigationObserver {
@@ -153,6 +155,9 @@ public class MainView extends AppLayout implements AfterNavigationObserver {
             navMenu.addItem(adminGroup);
         }
 
+        if (authContext.getAuthenticatedUser(UserDetails.class).filter(IdentityInternalUser.class::isInstance).isPresent()) {
+            navMenu.addItem(sideNavItem(AccountProfileView.class, VaadinIcon.USER.create()));
+        }
         navMenu.addItem(
                 sideNavItem(About.class)
         );

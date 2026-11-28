@@ -38,7 +38,7 @@ class TelegramWebhookContextPathIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void webhook_withContextPathAndValidSecret_recordsPhoneWithoutApiKey() throws Exception {
+    void receive_whenContextPathAndValidSecretArePresent_recordsPhoneWithoutApiKey() throws Exception {
         var botToken = "123456:integration-test-token";
         var application = createApplicationWithApiKey("{\"telegramBotId\":123456,\"token\":\"" + botToken + "\"}");
         var applicationId = new UniqueId(application.uniqueId());
@@ -57,7 +57,7 @@ class TelegramWebhookContextPathIntegrationTest extends BaseIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"", "invalid-secret"})
-    void webhook_withContextPathAndMissingOrInvalidSecret_acknowledgesWithoutChangingState(String secret) throws Exception {
+    void receive_whenContextPathIsSetAndSecretIsInvalidOrMissing_acknowledgesWithoutChangingState(String secret) throws Exception {
         var application = createApplicationWithApiKey("{\"telegramBotId\":123456,\"token\":\"test-token\"}");
 
         var response = sendContact(new UniqueId(application.uniqueId()), secret);
@@ -93,7 +93,7 @@ class TelegramWebhookContextPathIntegrationTest extends BaseIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/api/v1/applications/me", "/api/v1/telegram/webhooks-other/test"})
-    void protectedRoutes_withContextPathAndNoApiKey_remainUnauthorized(String path) throws Exception {
+    void authorize_whenProtectedRoutesHaveContextPathAndNoApiKey_deniesAccess(String path) throws Exception {
         var response = HttpClient.newHttpClient().send(
                 HttpRequest.newBuilder(URI.create(baseUrl + path)).GET().build(),
                 HttpResponse.BodyHandlers.discarding());

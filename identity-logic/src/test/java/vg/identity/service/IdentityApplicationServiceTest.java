@@ -72,7 +72,7 @@ class IdentityApplicationServiceTest {
     IdentityApplicationService service;
 
     @Test
-    void getTelegramWebhookStatus_withoutUpdatePermission_returnsReadOnlyStatus() {
+    void getTelegramWebhookStatus_whenUpdatePermissionIsMissing_returnsReadOnlyStatus() {
         var id = nextUniqueId();
         when(telegramWebhookRegistrationService.inspect(id)).thenReturn(TelegramWebhookStatus.builder()
                 .state(TelegramWebhookState.YES).toggleAllowed(true).build());
@@ -81,7 +81,7 @@ class IdentityApplicationServiceTest {
     }
 
     @Test
-    void getTelegramWebhookStatus_withUpdatePermission_preservesConfiguredAvailability() {
+    void getTelegramWebhookStatus_whenUpdatePermissionIsGranted_preservesConfiguredAvailability() {
         var id = nextUniqueId();
         when(authorityChecker.hasAuthority(id, Permission.App.UPDATE)).thenReturn(true);
         when(telegramWebhookRegistrationService.inspect(id)).thenReturn(TelegramWebhookStatus.builder()
@@ -93,7 +93,7 @@ class IdentityApplicationServiceTest {
     }
 
     @Test
-    void setTelegramWebhookEnabled_passesTheExplicitDesiredStateAndVersion() {
+    void setTelegramWebhookEnabled_whenDesiredStateAndVersionAreProvided_passesBothToAdministration() {
         var id = nextUniqueId();
         var status = TelegramWebhookStatus.builder().state(TelegramWebhookState.NO).toggleAllowed(true).build();
         when(telegramWebhookRegistrationService.setEnabled(id, 4, false)).thenReturn(status);

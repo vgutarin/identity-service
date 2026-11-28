@@ -21,7 +21,7 @@ class PrincipalForwardCompatibilityTest {
     private final JsonMapper mapper = JsonMapper.builder().build();
 
     @Test
-    void deserializingPrincipalWithUnknownFutureFields_ignoresThemAndKeepsWorking() {
+    void deserialize_whenPrincipalContainsUnknownFields_preservesKnownFieldsAndIgnoresUnknownOnes() {
         var responseWithFutureFields = """
                 {"userUniqueId":"%s","name":"Ada","permissions":["orders.read"],"consentGiven":true,\
                 "preferredLocale":"en-US","someFutureField":{"nested":123}}""".formatted(new UniqueId(84L));

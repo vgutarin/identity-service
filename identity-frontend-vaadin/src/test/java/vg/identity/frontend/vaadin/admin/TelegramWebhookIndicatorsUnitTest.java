@@ -77,7 +77,7 @@ class TelegramWebhookIndicatorsUnitTest extends BrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void reconcile_preservesQueuedAndRunningToggles(boolean alreadyRunning) {
+    void reconcile_whenTogglesAreQueuedOrRunning_preservesThem(boolean alreadyRunning) {
         when(service.setTelegramWebhookEnabled(application.getUniqueId(), 7, true)).thenAnswer(invocation -> {
             if (alreadyRunning) reconcileWhileUpdating();
             return status(TelegramWebhookState.YES, 7);
@@ -101,7 +101,7 @@ class TelegramWebhookIndicatorsUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void reconcile_cancelsObsoleteInspectionWithoutPublishingItsResult() {
+    void reconcile_whenInspectionIsObsolete_cancelsItWithoutPublishing() {
         clearInvocations(service);
         indicators.refresh(UI.getCurrent());
         indicators.reconcile(List.of(application));

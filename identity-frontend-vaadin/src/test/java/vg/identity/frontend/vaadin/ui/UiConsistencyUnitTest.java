@@ -38,7 +38,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void binderSummary_clearsOnlyAfterAllFieldsAreCorrectedWithoutWritingTheDraft() {
+    void editBinderDraft_whenAllInvalidFieldsAreCorrected_clearsSummaryWithoutWriting() {
         var dialog = Dialogs.form("Draft");
         var binder = new com.vaadin.flow.data.binder.Binder<vg.identity.model.IdentityWorkspace>();
         var name = new TextField();
@@ -69,7 +69,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void binderSummary_keepsARequestFailureWhenFieldsAreEditedAndCorrected() {
+    void editBinderDraft_whenRequestFailed_keepsFeedbackAfterCorrection() {
         var dialog = Dialogs.form("Draft");
         var binder = new com.vaadin.flow.data.binder.Binder<vg.identity.model.IdentityWorkspace>();
         var name = new TextField();
@@ -97,7 +97,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void pickerFeedback_tracksFilterOutcomesWithoutChangingSelectionOrValidation() {
+    void filterPicker_whenQueryChanges_updatesFeedbackWithoutChangingSelectionOrValidation() {
         var picker = new com.vaadin.flow.component.combobox.ComboBox<String>();
         var feedback = new PickerFeedback<>(picker, "Empty", "No matches");
         feedback.setItems(java.util.List.of("Alpha", "Київ"));
@@ -122,7 +122,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void pickerFeedback_distinguishesEmptyDataFromFilteringAndDisabledLoadFailure() {
+    void renderPicker_whenEmptyFilteredOrDisabledByReadFailure_distinguishesTheStates() {
         var picker = new com.vaadin.flow.component.combobox.ComboBox<String>();
         var feedback = new PickerFeedback<>(picker, "Empty", "No matches");
         feedback.setItems(java.util.List.of());
@@ -138,7 +138,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void detailTimestamps_refreshLabeledValuesAndClearPreviouslyShownDates() {
+    void refreshTimestamps_whenDatesChangeOrClear_updatesLabeledValuesAndRemovesStaleDates() {
         var created = java.time.Instant.EPOCH;
         var updated = created.plusSeconds(3600);
         org.mockito.Mockito.when(localization.formatDateTime(created)).thenReturn("first date");
@@ -161,7 +161,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void parentLink_keepsItsDestinationAndAttachesTheArrowComponent() {
+    void renderParentLink_whenDestinationIsSet_keepsDestinationAndAddsTheArrow() {
         var link = new com.vaadin.flow.router.RouterLink("Old", vg.identity.frontend.vaadin.ui.fixtures.NavigationTarget.class);
         UI.getCurrent().add(link);
         var destination = link.getHref();
@@ -175,7 +175,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void inspectorFocus_skipsUnavailableBranchesAndReevaluatesOnReopen() {
+    void focusInspector_whenBranchesAreUnavailable_skipsThemAndReevaluatesOnReopen() {
         var hidden = new com.vaadin.flow.component.html.Div(new Button("Hidden"));
         hidden.setVisible(false);
         var disabled = new com.vaadin.flow.component.html.Div(new Button("Disabled"));
@@ -207,7 +207,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void inspectorFocus_allowsReadOnlyInformationWithoutChangingItsValue() {
+    void focusInspector_whenOnlyReadOnlyInformationIsAvailable_focusesItWithoutChangingValue() {
         var value = new com.vaadin.flow.component.textfield.TextArea("Result");
         value.setValue("Synthetic result");
         value.setReadOnly(true);
@@ -230,7 +230,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void inspectorFocus_usesTheFooterWhenContentHasNoAvailableControl() {
+    void focusInspector_whenContentHasNoAvailableControl_focusesTheFooter() {
         var dialog = Dialogs.inspector("Unavailable");
         dialog.add(new com.vaadin.flow.component.html.Span("No data"));
         var close = new Button("Close");
@@ -247,7 +247,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void inspectorFocus_withoutControlsRetainsTheNativeDialogFallback() {
+    void focusInspector_whenDialogHasNoAvailableControls_keepsNativeFallback() {
         var dialog = Dialogs.inspector("Information");
         dialog.add(new com.vaadin.flow.component.html.Span("Read only information"));
 
@@ -260,7 +260,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void dirtyDraft_canKeepEditingOrDiscardWithoutMutatingTheOriginal() {
+    void dismissDraft_whenDirty_offersKeepEditingOrDiscardWithoutMutatingOriginal() {
         var dialog = (DraftDialog) Dialogs.form("Editor");
         Dialogs.configure(dialog, localization);
         var field = new TextField();
@@ -284,7 +284,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void revertedDraftAndSuccessfulSave_closeWithoutDiscardConfirmation() {
+    void closeDraft_whenRevertedOrSaved_skipsDiscardConfirmation() {
         var dialog = (DraftDialog) Dialogs.form("Editor");
         Dialogs.configure(dialog, localization);
         var field = new TextField();
@@ -303,7 +303,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void inAppNavigation_waitsForTheDirtyDraftDecision() {
+    void navigate_whenDraftIsDirty_waitsForDiscardDecision() {
         UI.getCurrent().navigate(vg.identity.frontend.vaadin.ui.fixtures.NavigationTarget.class);
         var dialog = (DraftDialog) Dialogs.form("Editor");
         Dialogs.configure(dialog, localization);
@@ -320,7 +320,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void confirmedCommand_isOneShotAndCancellationCannotLaterWrite() {
+    void confirmCommand_whenCancelledOrRepeated_allowsAtMostOneConfirmedWrite() {
         var writes = new AtomicInteger();
         Dialogs.confirmAction(localization, "Delete", "Confirmation", "Delete", "Target", writes::incrementAndGet);
         var confirmation = find(ConfirmDialog.class).single();
@@ -337,7 +337,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void checkbox_clientSetAndUnsetWriteOnceWhileBindingAndRollbackNeverWrite() {
+    void changeCheckbox_whenClientSetsOrUnsets_writesOnceAndIgnoresBindingAndRollback() {
         var writes = new ArrayList<Boolean>();
         var checkbox = UiActions.permissionCheckbox(false, "Permission", () -> true, writes::add, () -> {}, e -> {});
         UI.getCurrent().add(checkbox);
@@ -352,7 +352,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void checkbox_deniedAndFailedUnsetRestoreCommittedStateWithoutRecursion() {
+    void changeCheckbox_whenUnsetIsDeniedOrFails_restoresCommittedStateWithoutRecursion() {
         var allowed = new AtomicBoolean(true);
         var writes = new AtomicInteger();
         var failures = new AtomicInteger();
@@ -373,7 +373,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void pendingAction_rejectsReentryAndRestoresAvailabilityAfterFailure() {
+    void runPendingAction_whenReenteredOrFailed_rejectsReentryAndRestoresAvailability() {
         var button = new Button[1];
         var writes = new AtomicInteger();
         button[0] = UiActions.refresh(localization, () -> {
@@ -389,7 +389,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void refresh_rebuiltToolbarRestoresFocusOnItsSurvivingRefreshControl() {
+    void refresh_whenToolbarIsRebuilt_restoresFocusToItsRefreshControl() {
         var replacement = UiActions.refresh(localization, () -> {});
         var toolbar = UiActions.toolbar();
         var original = UiActions.refresh(localization, () -> {
@@ -412,7 +412,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void refresh_removedScopeDoesNotRestoreFocusToAnUnrelatedPage() {
+    void refresh_whenOriginalScopeIsRemoved_skipsFocusRestorationOnUnrelatedPage() {
         var toolbar = UiActions.toolbar();
         var original = UiActions.refresh(localization, toolbar::removeFromParent);
         toolbar.add(original);
@@ -427,7 +427,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void navigationRows_requireCurrentPermissionAndIgnoreModifiedOrSecondaryClicks() {
+    void openNavigationRow_whenPermissionIsMissingOrClickIsModified_ignoresTheClick() {
         var opened = new ArrayList<Integer>();
         var grid = new com.vaadin.flow.component.grid.Grid<Integer>();
         var allowed = new AtomicBoolean(true);
@@ -458,7 +458,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void requestFailure_scrollsFeedbackIntoViewWithoutMovingFocusOrReplacingTheDraft() {
+    void showRequestFailure_whenDraftIsOpen_scrollsFeedbackIntoViewWithoutMovingFocusOrReplacingDraft() {
         var draft = "Long draft ".repeat(200);
         var field = new com.vaadin.flow.component.textfield.TextArea();
         field.setValue(draft);
@@ -485,7 +485,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void invalidCheckboxGroup_focusesItsFirstEditableItemWithoutChangingSelection() {
+    void focusInvalidCheckboxGroup_whenAnItemIsEditable_focusesTheFirstWithoutChangingSelection() {
         var group = new CheckboxGroup<String>();
         group.setItems("Disabled", "Hidden", "Read only", "Available");
         group.setInvalid(true);
@@ -513,7 +513,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void invalidCheckboxGroup_withoutAnEditableItemAllowsTheNextInvalidFieldToReceiveFocus() {
+    void focusInvalidCheckboxGroup_whenNoItemIsEditable_focusesTheNextInvalidField() {
         var group = new CheckboxGroup<String>();
         group.setItems("Unavailable");
         group.setItemEnabledProvider(item -> false);
@@ -538,7 +538,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void publicCredentials_focusDisplayNameWhenTheFormBecomesAvailable() {
+    void showPublicCredentials_whenFormBecomesAvailable_focusesDisplayName() {
         var submissions = new ArrayList<CredentialsForm.Credentials>();
         var form = new CredentialsForm(localization, submissions::add);
         var ui = UI.getCurrent();
@@ -555,7 +555,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void publicCredentials_validateBeforeSubmittingAndPreserveInputForCorrection() {
+    void submitPublicCredentials_whenInputIsInvalid_blocksSubmissionAndKeepsInputForCorrection() {
         var submissions = new ArrayList<CredentialsForm.Credentials>();
         var form = new CredentialsForm(localization, submissions::add);
         UI.getCurrent().add(form);
@@ -577,7 +577,7 @@ class UiConsistencyUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void passwordResetForm_allowsExplicitRetryAfterServerRejection() {
+    void submitPasswordReset_whenServerRejects_allowsExplicitRetry() {
         var submits = new AtomicInteger();
         var form = new SetPasswordForm(localization, value -> submits.incrementAndGet());
         UI.getCurrent().add(form);

@@ -452,7 +452,7 @@ class IdentityApplicationDetailsUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void apiKeysTab_deepLinkLoadsOnlyKeysAndHeaderRefreshRetainsSelection() {
+    void beforeEnter_whenApiKeysAreDeepLinked_loadsOnlyKeysAndKeepsTabOnRefresh() {
         prepare("api-keys", true, true);
         view.beforeEnter(event);
         assertThat(tabs().getSelectedTab().getLabel()).isEqualTo("API keys translated");
@@ -470,7 +470,7 @@ class IdentityApplicationDetailsUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void inactiveAndDeniedKeysTab_doesNotReadKeysAndPermissionLossClearsCachedRows() {
+    void refreshKeys_whenTabIsInactiveOrAccessIsLost_skipsQueryAndClearsDeniedRows() {
         prepare(null, true, true);
         view.beforeEnter(event);
         verifyNoInteractions(apiKeys);
@@ -537,7 +537,7 @@ class IdentityApplicationDetailsUnitTest extends BrowserlessTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void claims_userPickerReadDisablesItsInvokerAndRejectsReentryThenRecovers(boolean denied) {
+    void openUserPicker_whenReadIsPending_disablesInvokerRejectsReentryAndRecovers(boolean denied) {
         prepare("claims", true, true);
         when(permissions.hasAuthority(Permission.User.READ)).thenReturn(true);
         var reads = new AtomicInteger();
@@ -565,7 +565,7 @@ class IdentityApplicationDetailsUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void claims_userPickerWithUserRead_preservesSelectionByIdAfterRefreshAndDropsDeletedUsers() {
+    void refreshUserPicker_whenDirectoryChanges_matchesSelectionByIdAndDropsDeletedUsers() {
         prepare("claims", true, true);
         when(permissions.hasAuthority(Permission.User.READ)).thenReturn(true);
         var user = IdentityInternalUser.builder().uniqueId(new UniqueId(99L)).username("outside-app").build();
@@ -589,7 +589,7 @@ class IdentityApplicationDetailsUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void claims_withoutUserRead_pickerOffersMembersIncludingThoseWithoutClaims() {
+    void openUserPicker_whenUserReadIsMissing_listsMembersWithOrWithoutClaims() {
         prepare("claims", true, false);
         when(members.findUsers(ID)).thenReturn(List.of(member()));
         view.beforeEnter(event);
@@ -680,7 +680,7 @@ class IdentityApplicationDetailsUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void claims_rowOpensSameDialogWithoutLoadingUserDirectory() {
+    void openClaimsRow_whenGrantIsSelected_usesSharedDialogWithoutLoadingDirectory() {
         prepare("claims", true, false);
         when(claims.findUsersWithClaims(ID)).thenReturn(List.of(claimUser()));
         when(claims.getUserClaims(ID, claimUser().uniqueId())).thenReturn(Map.of("features", java.util.Set.of("beta")));
@@ -742,7 +742,7 @@ class IdentityApplicationDetailsUnitTest extends BrowserlessTest {
     }
 
     @Test
-    void claimsTabSelection_keepsUrlParametersAndDoesNotLoadDirectoryOrMembersAgain() {
+    void selectClaimsTab_whenRouteHasParameters_keepsUrlAndAvoidsDuplicateQueries() {
         prepare("members&filter=a%20b", true, false);
         when(members.findUsers(ID)).thenReturn(List.of());
         view.beforeEnter(event);

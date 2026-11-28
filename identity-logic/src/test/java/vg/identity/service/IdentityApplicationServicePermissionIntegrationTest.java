@@ -28,7 +28,7 @@ class IdentityApplicationServicePermissionIntegrationTest extends BaseIntegratio
 
     @Test
     @WithMockUser(username = USERNAME, roles = "USER")
-    void getById_withReadPermission_returnsCurrentMetadataAndDecryptedPayload() {
+    void getById_whenReadPermissionIsGranted_returnsCurrentMetadataAndDecryptedPayload() {
         var user = createIdentityUser(USERNAME);
         var workspace = createWorkspace();
         var payload = "{\"token\":\"stored-test-token\",\"telegramBotId\":123}";
@@ -45,7 +45,7 @@ class IdentityApplicationServicePermissionIntegrationTest extends BaseIntegratio
     }
 
     @Test
-    void publicMethods_areSecuredWithExpectedPreAuthorizeExpressions() {
+    void checkAuthorization_whenInspectingPublicMethods_findsExpectedPreAuthorizeExpressions() {
         var expectedExpressions = Map.of(
                 "createTelegramBotApplication(UniqueId, String, TelegramBot)", "@authorityChecker.hasAuthority(#workspaceUniqueId, '" + Permission.App.CREATE + "')",
                 "delete(UniqueId)", "@authorityChecker.hasAuthority(#uniqueId, '" + Permission.App.DELETE + "')",

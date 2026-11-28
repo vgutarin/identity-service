@@ -25,7 +25,7 @@ class TelegramBotLookupIntegrationTest extends BaseIntegrationTest {
     @Autowired private EncryptionService encryptionService;
 
     @Test
-    void lookup_loadsEncryptedBotPayloadAndAttachesApplicationId() {
+    void lookup_whenBotPayloadIsEncrypted_decryptsItAndAttachesApplicationId() {
         var application = createApplication(createWorkspace(), "{\"telegramBotId\":100,\"token\":\"test-token\"}");
         var applicationId = new UniqueId(application.getUniqueId());
         var expected = TelegramBot.builder().applicationId(applicationId).telegramBotId(100L).token("test-token").build();
@@ -35,7 +35,7 @@ class TelegramBotLookupIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void usernameLookup_resolvesEncryptedPrincipalCaseInsensitively() {
+    void findByUsername_whenPrincipalNameCaseDiffers_resolvesTheEncryptedPrincipal() {
         var application = createApplication(createWorkspace(), "{\"telegramBotId\":100,\"token\":\"test-token\"}");
         var applicationId = new UniqueId(application.getUniqueId());
         var uri = TelegramUriBuilder.botUri("lookup_bot");
@@ -53,7 +53,7 @@ class TelegramBotLookupIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void absentApplication_isNullableForLookupAndIgnoredByWebhookWithoutRollback() {
+    void lookup_whenApplicationIsMissing_returnsNullAndLetsWebhookIgnoreItWithoutRollback() {
         var applicationId = new UniqueId(42L);
 
         assertThat(telegramBotLookupService.findTelegramBot(applicationId)).isNull();
@@ -63,7 +63,7 @@ class TelegramBotLookupIntegrationTest extends BaseIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"{invalid", "null", "[]"})
-    void malformedBot_isRejectedByLookupAndIgnoredByWebhookWithoutRollback(String payload) {
+    void lookup_whenBotPayloadIsMalformed_rejectsItAndLetsWebhookIgnoreItWithoutRollback(String payload) {
         var application = createApplication(createWorkspace(), payload);
         var applicationId = new UniqueId(application.getUniqueId());
 
@@ -75,7 +75,7 @@ class TelegramBotLookupIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void storedBotWithoutId_isIgnoredByWebhookWithoutRollback() {
+    void handleWebhook_whenStoredBotHasNoId_ignoresItWithoutRollback() {
         var application = createApplication(createWorkspace(), "{\"token\":\"test-token\"}");
         assertIgnoredWithoutRollback(new UniqueId(application.getUniqueId()));
     }

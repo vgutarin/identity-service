@@ -20,7 +20,7 @@ Supply secrets through the deployment's secret source.
 | --- | --- | --- | --- |
 | `identity.action-token.verify-email-base-url` | `/verify/email/` | Nonblank | Path or base URL used for email-confirmation links. |
 | `identity.action-token.reset-password-base-url` | `/reset/password/` | Nonblank | Path or base URL used for password-reset links. |
-| `identity.action-token.expires-in` | `1d` | Spring `Duration`, nonnull | Lifetime of a confirmation, reset, or Telegram-binding action. |
+| `identity.action-token.expires-in` | `1d` | Spring `Duration`, nonnull | Lifetime of a confirmation, reset, or Telegram-binding action. Self-service Telegram links cap it at ten minutes. |
 | `identity.action-token.request-cooldown` | `5m` | Spring `Duration`, nonnull | Minimum interval between action-token requests for an email. |
 | `identity.action-token.telegram-start-app-param` | `startapp` | Nonblank | Telegram deep-link query parameter that carries an action key. |
 | `identity.action-token.reset-rate-limit.max-requests` | `10` | Integer, nonnull | Password-recovery requests allowed per client within the configured window. |

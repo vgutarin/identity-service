@@ -61,7 +61,7 @@ class TelegramWebhookAdministrationTest {
 
     @ParameterizedTest
     @EnumSource(TelegramWebhookState.class)
-    void inspect_classifiesTheActualUrl(TelegramWebhookState state) {
+    void inspect_whenTelegramReturnsActualUrl_classifiesItsStatus(TelegramWebhookState state) {
         load();
         when(secretService.isEnabled()).thenReturn(true);
         var actualUrl = switch (state) {

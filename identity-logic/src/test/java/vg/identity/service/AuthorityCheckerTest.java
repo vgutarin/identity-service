@@ -106,7 +106,7 @@ class AuthorityCheckerTest {
     }
 
     @Test
-    void hasAuthority_withScopeAndUserIsOwner_returnsTrue() {
+    void hasAuthority_whenUserOwnsTheResource_returnsTrue() {
         var userDetails = mock(UserDetails.class);
 
         when(currentPrincipalService.findCurrentPrincipal()).thenReturn(userDetails);
@@ -117,7 +117,7 @@ class AuthorityCheckerTest {
     }
 
     @Test
-    void hasAuthority_withScopeAndCurrentUserUniqueIdIsMissing_returnsFalse() {
+    void hasAuthority_whenScopedCheckHasNoCurrentUserId_returnsFalse() {
         var userDetails = mock(UserDetails.class);
 
         when(currentPrincipalService.findCurrentPrincipal()).thenReturn(userDetails);
@@ -128,7 +128,7 @@ class AuthorityCheckerTest {
     }
 
     @Test
-    void hasAuthority_withWorkspaceScopeAndRepositoryGrantsPermission_returnsTrue() {
+    void hasAuthority_whenRepositoryGrantsWorkspacePermission_returnsTrue() {
         var userDetails = mock(UserDetails.class);
         var userUniqueId = nextUniqueId();
         var workspaceUniqueId = nextUniqueId();
@@ -146,7 +146,7 @@ class AuthorityCheckerTest {
     }
 
     @Test
-    void hasAuthority_withApplicationScopeAndRepositoryGrantsPermissionOnPath_returnsTrue() {
+    void hasAuthority_whenRepositoryGrantsApplicationPermissionOnPath_returnsTrue() {
         var userDetails = mock(UserDetails.class);
         var userUniqueId = nextUniqueId();
         var applicationUniqueId = nextUniqueId();
@@ -173,7 +173,7 @@ class AuthorityCheckerTest {
     }
 
     @Test
-    void hasAuthority_withScopeAndResourceDoesNotBelongToSupportedScope_returnsFalse() {
+    void hasAuthority_whenResourceScopeIsUnsupported_returnsFalse() {
         var userDetails = mock(UserDetails.class);
         var userUniqueId = nextUniqueId();
         var resourceUniqueId = nextUniqueId();

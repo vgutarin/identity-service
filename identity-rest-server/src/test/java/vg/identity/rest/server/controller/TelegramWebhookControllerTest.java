@@ -13,7 +13,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class TelegramWebhookControllerTest {
 
     @Test
-    void receive_acknowledgesTelegramAndDelegatesWithoutRevealingValidationOutcome() {
+    void receive_whenUpdateIsPosted_acknowledgesAndDelegatesWithoutRevealingValidationOutcome() {
         var service = Mockito.mock(TelegramPhoneWebhookService.class);
         var controller = new TelegramWebhookController(service);
         var update = new TelegramWebhookUpdate(null);

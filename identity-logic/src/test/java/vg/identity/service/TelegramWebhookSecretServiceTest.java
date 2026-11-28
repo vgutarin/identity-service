@@ -24,7 +24,7 @@ class TelegramWebhookSecretServiceTest {
     }
 
     @Test
-    void matches_acceptsOnlyTheDerivedSecretForThatApplication() {
+    void matches_whenWebhookSecretIsProvided_acceptsOnlyTheApplicationDerivedSecret() {
         var service = new TelegramWebhookSecretService("test-webhook-secret-with-at-least-thirty-two-characters", "", true);
         var application = new UniqueId(42L);
 
@@ -39,7 +39,7 @@ class TelegramWebhookSecretServiceTest {
     }
 
     @Test
-    void matches_duringRotationAcceptsSecretsDerivedFromEitherMasterSecret() {
+    void matches_whenMasterSecretIsRotating_acceptsSecretsDerivedFromEitherKey() {
         var previousService = new TelegramWebhookSecretService("previous-webhook-secret-with-at-least-thirty-two-characters", "", true);
         var service = new TelegramWebhookSecretService(
                 "current-webhook-secret-with-at-least-thirty-two-characters",
@@ -105,7 +105,7 @@ class TelegramWebhookSecretServiceTest {
     }
 
     @Test
-    void disabledWebhookNeverAuthenticatesOrDerivesAWebhookSecret() {
+    void matchesAndDerive_whenWebhooksAreDisabled_rejectsAuthenticationAndDoesNotDeriveSecret() {
         var service = new TelegramWebhookSecretService("too-short", "also-too-short", false);
 
         assertThat(service.isEnabled()).isFalse();

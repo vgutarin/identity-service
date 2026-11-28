@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-action-token-principal-type-index
+      author: vg
+      changes:
+        - createIndex:
+            tableName: identity_action_token
+            indexName: ix_identity_action_token_principal_type
+            columns:
+              - column:
+                  name: principal_unique_id
+              - column:
+                  name: action_type

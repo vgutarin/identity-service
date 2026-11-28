@@ -35,7 +35,7 @@ class TelegramWebhookUiTasksIntegrationTest {
     }
 
     @Test
-    void springManagedWorkers_propagateAuthorizationAndDoNotLeakItToNextTask() throws Exception {
+    void execute_whenSpringWorkerHandlesConsecutiveTasks_propagatesAuthorizationWithoutLeakingIt() throws Exception {
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                 "admin", null, List.of(new SimpleGrantedAuthority("app.read"))));
         var result = new CompletableFuture<String>();
@@ -57,7 +57,7 @@ class TelegramWebhookUiTasksIntegrationTest {
     }
 
     @Test
-    void saturatedExecutor_rejectsWithoutRunningWorkOnSubmittingThread() throws Exception {
+    void execute_whenPoolAndQueueAreSaturated_rejectsWithoutRunningOnSubmittingThread() throws Exception {
         var executor = new TelegramWebhookUiConfiguration().telegramWebhookExecutor();
         executor.initialize();
         var started = new CountDownLatch(2);

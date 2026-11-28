@@ -3,6 +3,8 @@ package vg.identity.audit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import vg.unique.id.model.UniqueId;
 
 /**
@@ -30,6 +32,15 @@ public class TelegramAuthenticationAuditor {
         AUDIT.info("event=telegram.auth outcome=SUCCESS applicationUniqueId={} userUniqueId={}",
                 sanitize(applicationUniqueId.toString()),
                 sanitize(new UniqueId(identityUserUniqueId).toString()));
+    }
+
+    public void bindingCompletedAfterCommit(UniqueId applicationId, UniqueId userId) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                AUDIT.info("event=telegram.binding outcome=LINKED applicationUniqueId={} userUniqueId={}", applicationId, userId);
+            }
+        });
     }
 
     private static String sanitize(String value) {

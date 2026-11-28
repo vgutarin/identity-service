@@ -130,7 +130,7 @@ class IdentityCommandWorkerTest {
     }
 
     @Test
-    void processNextQueuedCommand_dispatchesWebhookSetupAndCompletesCommand() {
+    void processNextQueuedCommand_whenWebhookSetupIsQueued_dispatchesAndCompletesIt() {
         var command = webhookCommand();
         var setup = SetTelegramWebhookCommand.builder().applicationUniqueId(new UniqueId(42L)).build();
         when(commandService.startNextQueuedCommand()).thenReturn(command).thenReturn(null);
@@ -143,7 +143,7 @@ class IdentityCommandWorkerTest {
     }
 
     @Test
-    void processNextQueuedCommand_sanitizesWebhookErrorsBeforePersistingThem() {
+    void processNextQueuedCommand_whenWebhookSetupFails_sanitizesThePersistedError() {
         var command = webhookCommand();
         var setup = SetTelegramWebhookCommand.builder().applicationUniqueId(new UniqueId(42L)).build();
         when(commandService.startNextQueuedCommand()).thenReturn(command);
