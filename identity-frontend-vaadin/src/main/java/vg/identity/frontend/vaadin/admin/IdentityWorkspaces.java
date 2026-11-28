@@ -23,6 +23,7 @@ import vg.identity.frontend.vaadin.ui.NavigationGrids;
 import vg.identity.frontend.vaadin.ui.Notifications;
 import vg.identity.frontend.vaadin.ui.UiActions;
 import vg.identity.frontend.vaadin.ui.UiFeedback;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 import vg.identity.model.IdentityWorkspace;
 import vg.identity.model.access.Permission;
 import vg.identity.service.AuthorityChecker;
@@ -46,9 +47,7 @@ public class IdentityWorkspaces extends VerticalLayout {
         this.localization = localization;
         this.authorityChecker = authorityChecker;
 
-        setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        UiLayouts.page(this);
 
         configureGrid();
 
@@ -60,15 +59,13 @@ public class IdentityWorkspaces extends VerticalLayout {
         toolbar.setWidthFull();
         toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
 
-        add(toolbar, feedback, grid);
-        expand(grid);
+        add(UiLayouts.collectionPanel(grid, toolbar, feedback));
 
         refreshGrid();
     }
 
     private void configureGrid() {
         localization.configureGrid(grid);
-        grid.setSizeFull();
         grid.setId("workspaces-grid");
         grid.setEmptyStateText(localization.i18n("No workspaces found"));
 

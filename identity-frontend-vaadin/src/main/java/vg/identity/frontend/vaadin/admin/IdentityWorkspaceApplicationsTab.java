@@ -13,6 +13,7 @@ import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.service.TelegramWebhookUiTasks;
 import vg.identity.frontend.vaadin.ui.NavigationGrids;
 import vg.identity.frontend.vaadin.ui.UiFeedback;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 import vg.identity.model.IdentityApplication;
 import vg.identity.model.IdentityWorkspace;
 import vg.identity.model.access.Permission;
@@ -63,15 +64,12 @@ class IdentityWorkspaceApplicationsTab extends VerticalLayout {
         addAttachListener(event -> refreshWebhookStatuses());
         addDetachListener(event -> webhookIndicators.invalidate());
 
-        setSizeFull();
-        setPadding(false);
-        setSpacing(true);
+        UiLayouts.collection(this, grid);
 
         configureActions();
         configureGrid();
 
         add(actions, feedback, grid);
-        expand(grid);
     }
 
     void setWorkspace(IdentityWorkspace workspace) {
@@ -132,7 +130,6 @@ class IdentityWorkspaceApplicationsTab extends VerticalLayout {
 
     private void configureGrid() {
         localization.configureGrid(grid);
-        grid.setSizeFull();
         grid.setEmptyStateText(localization.i18n("No applications found"));
 
         grid.addColumn(IdentityApplication::getName)

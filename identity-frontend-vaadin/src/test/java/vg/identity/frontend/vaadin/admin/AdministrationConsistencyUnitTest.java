@@ -364,7 +364,8 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
         var view = new IdentityRoleTemplates(templates, permissions, localization, checker);
         UI.getCurrent().add(view);
         assertThat(find(UiFeedback.class).single().getText()).isEqualTo("ui.error");
-        var grid = view.getChildren().filter(TreeGrid.class::isInstance).map(TreeGrid.class::cast).findFirst().orElseThrow();
+        var grid = view.getChildren().flatMap(Component::getChildren)
+                .filter(TreeGrid.class::isInstance).map(TreeGrid.class::cast).findFirst().orElseThrow();
         assertThat(grid.isVisible()).isFalse();
         assertThat(grid.getColumnByKey("actions").isVisible()).isFalse();
     }
@@ -409,7 +410,8 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
         when(users.findAll()).thenThrow(new IllegalStateException("private response"));
         var view = new IdentityUserPermissions(users, workspaces, authorities, localization, checker);
         UI.getCurrent().add(view);
-        var grid = view.getChildren().filter(Grid.class::isInstance).map(Grid.class::cast).findFirst().orElseThrow();
+        var grid = view.getChildren().flatMap(Component::getChildren)
+                .filter(Grid.class::isInstance).map(Grid.class::cast).findFirst().orElseThrow();
         assertThat(grid.isVisible()).isFalse();
         assertThat(grid.getSelectionMode()).isEqualTo(Grid.SelectionMode.NONE);
         assertThat(find(UiFeedback.class).single().getText()).isEqualTo("ui.error");
@@ -609,8 +611,12 @@ class AdministrationConsistencyUnitTest extends BrowserlessTest {
                 localization, new vg.identity.frontend.vaadin.service.TelegramWebhookUiTasks(Runnable::run),
                 checker, new tools.jackson.databind.ObjectMapper());
         UI.getCurrent().add(view);
-        find(com.vaadin.flow.component.html.H2.class).single().setText("Protected workspace");
+        var title = view.getChildren().flatMap(Component::getChildren).flatMap(Component::getChildren)
+                .filter(com.vaadin.flow.component.html.H2.class::isInstance)
+                .map(com.vaadin.flow.component.html.H2.class::cast).findFirst().orElseThrow();
+        title.setText("Protected workspace");
         view.clearProtectedData();
+        assertThat(title.getText()).isEmpty();
         assertThat(find(com.vaadin.flow.component.html.H2.class).all()).isEmpty();
         assertThat(find(Grid.class).all()).isEmpty();
         verifyNoInteractions(applications, keys, workspaces, roles, users);

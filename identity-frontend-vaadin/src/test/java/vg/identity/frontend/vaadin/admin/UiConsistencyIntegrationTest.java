@@ -8,6 +8,7 @@ import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.DescriptionList;
 import com.vaadin.flow.component.login.LoginForm;
 import com.vaadin.flow.component.treegrid.TreeGrid;
 import com.vaadin.flow.data.provider.hierarchy.HierarchicalDataProvider;
@@ -959,9 +960,9 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     void openPlaceholderPages_whenLocalized_showsGuidanceWithoutManagementCommands(String language, String route, String message) {
         localization.setCurrentLocale(Locale.forLanguageTag(language));
         com.vaadin.flow.component.UI.getCurrent().navigate(route);
-        assertThat(find(com.vaadin.flow.component.html.Span.class).all())
-                .anyMatch(span -> span.getText().equals(message))
-                .noneMatch(span -> span.getText().contains("TODO"));
+        assertThat(find(com.vaadin.flow.component.html.Paragraph.class).all())
+                .anyMatch(paragraph -> paragraph.getText().equals(message))
+                .noneMatch(paragraph -> paragraph.getText().contains("TODO"));
         assertThat(find(Grid.class).all()).isEmpty();
         assertThat(find(Button.class).all()).noneMatch(button -> button.hasClassName("ui-refresh-action")
                 || button.getText().equals(localization.i18n("Create")) || button.getText().equals(localization.i18n("Delete")));
@@ -1161,12 +1162,15 @@ class UiConsistencyIntegrationTest extends SpringBrowserlessTest {
     void refreshWorkspace_whenWorkspaceReadAccessIsLost_clearsProtectedData() {
         when(authorityChecker.hasAuthority(anyString())).thenReturn(true);
         when(authorityChecker.hasAuthority(any(UniqueId.class), anyString())).thenReturn(true);
-        when(workspaces.getById(any())).thenReturn(workspace("Protected workspace"))
+        when(workspaces.getById(any())).thenReturn(IdentityWorkspace.builder().uniqueId(new UniqueId(7L))
+                        .name("Protected workspace").description("Private workspace description").build())
                 .thenThrow(new org.springframework.security.access.AccessDeniedException("private response"));
         com.vaadin.flow.component.UI.getCurrent().navigate("admin/workspaces/" + new UniqueId(7L));
         assertThat(find(com.vaadin.flow.component.html.H2.class).single().getText()).isEqualTo("Protected workspace");
+        assertThat(find(DescriptionList.Description.class).single().getText()).isEqualTo("Private workspace description");
         test(find(Button.class).all().stream().filter(button -> button.getText().equals("Refresh")).findFirst().orElseThrow()).click();
         assertThat(find(com.vaadin.flow.component.html.H2.class).all()).isEmpty();
+        assertThat(find(DescriptionList.Description.class).all()).isEmpty();
         assertThat(find(Grid.class).all()).isEmpty();
         assertThat(find(Button.class).all()).noneMatch(button -> button.getText().equals("Edit") || button.getText().equals("Delete"));
         assertThat(find(UiFeedback.class).all()).anyMatch(feedback -> feedback.isVisible());

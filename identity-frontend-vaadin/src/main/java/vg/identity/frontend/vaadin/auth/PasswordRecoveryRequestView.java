@@ -14,7 +14,7 @@ import com.vaadin.flow.server.auth.AnonymousAllowed;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
 import vg.identity.frontend.vaadin.service.LocalizationService;
-import vg.identity.frontend.vaadin.ui.LocalePicker;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 import vg.identity.frontend.vaadin.ui.UiActions;
 import vg.identity.service.IdentityActionTokenService;
 
@@ -40,18 +40,10 @@ public class PasswordRecoveryRequestView extends VerticalLayout implements HasDy
     ) {
         this.actionTokenService = actionTokenService;
         this.localization = localization;
-
-        addClassName("public-view");
-        setWidthFull();
-        setMinHeight("100dvh");
-        setJustifyContentMode(JustifyContentMode.CENTER);
-        setAlignItems(Alignment.CENTER);
-
         message.setText(i18n("password.recovery.prompt"));
-        add(new LocalePicker(localization), new H1(i18n("password.recovery.title")), message);
+        var task = UiLayouts.publicTask(this, localization, new H1(i18n("password.recovery.title")), message);
         var back = new RouterLink(i18n("Login"), LoginView.class);
         UiActions.parentLabel(back, i18n("Login"));
-        add(back);
 
         var email = new EmailField(i18n("password.recovery.email.label"));
         email.setWidthFull();
@@ -64,8 +56,7 @@ public class PasswordRecoveryRequestView extends VerticalLayout implements HasDy
         inputs = new VerticalLayout(email, submit);
         inputs.setPadding(false);
         inputs.setWidthFull();
-        inputs.setMaxWidth("360px");
-        add(inputs);
+        task.add(inputs, back);
     }
 
     private void onSubmit(String email) {
@@ -81,7 +72,7 @@ public class PasswordRecoveryRequestView extends VerticalLayout implements HasDy
         }
         // Swap only the input area for the confirmation; keep the language selector and title in place.
         if (inputs != null) {
-            remove(inputs);
+            inputs.removeFromParent();
             inputs = null;
         }
         message.setText(i18n("password.recovery.confirmation"));

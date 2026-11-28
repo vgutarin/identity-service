@@ -1,6 +1,7 @@
 # Authentication UI
 
-Public Vaadin routes use localized headings, forms, and feedback in English and Ukrainian.
+Public Vaadin routes use bounded task panels with the brand, compact language selector, localized
+headings, and single-column forms or outcomes in English and Ukrainian.
 Authenticated browser users are redirected to the application shell.
 [Shared UI standard](ui-consistency.md).
 
@@ -14,7 +15,7 @@ Authenticated browser users are redirected to the application shell.
 
 ## Login and recovery
 
-Login localizes required-field errors and the password reveal control. An invalid submission
+Sign-in uses the native form and localizes required-field errors and the password reveal control. An invalid submission
 focuses the first invalid field. Editing a field clears its error when valid.
 
 Password recovery accepts blank, malformed, and valid addresses. A malformed address can show a

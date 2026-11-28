@@ -1,5 +1,4 @@
 ### Todo
-- We need convenient way to bind user from Telegram  or provision such user
 - On API key creation - date picker is not localized
 - Workspaces
   - Add "Identities" page. Load all applications and users. 

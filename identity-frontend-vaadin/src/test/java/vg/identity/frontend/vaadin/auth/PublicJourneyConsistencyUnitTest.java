@@ -198,8 +198,7 @@ class PublicJourneyConsistencyUnitTest extends BrowserlessTest {
         assertThat(status.getElement().getAttribute("role")).isEqualTo("status");
         assertThat(status.getElement().getAttribute("tabindex")).isEqualTo("-1");
         assertFocusTargets(status);
-        assertThat(view.getChildren().filter(Button.class::isInstance).map(Button.class::cast)
-                .allMatch(button -> !button.isVisible())).isTrue();
+        assertThat(find(Button.class, view).all()).isEmpty();
         verifyNoInteractions(authentication, tokens);
     }
 

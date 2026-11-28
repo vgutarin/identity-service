@@ -76,9 +76,9 @@ class PasswordRecoveryRequestViewTest extends SpringBrowserlessTest {
     private void assertConfirmationShown() {
         assertThat(find(Span.class).all())
                 .anyMatch(span -> localization.i18n("password.recovery.confirmation").equals(span.getText()));
-        assertThat(find(com.vaadin.flow.router.RouterLink.class).single().getHref()).isEqualTo("login");
-        assertThat(find(com.vaadin.flow.component.icon.Icon.class).all()).hasSize(1)
-                .allMatch(com.vaadin.flow.component.Component::isAttached);
+        var back = find(com.vaadin.flow.router.RouterLink.class).single();
+        assertThat(back.getHref()).isEqualTo("login");
+        assertThat(find(com.vaadin.flow.component.icon.Icon.class, back).single().isAttached()).isTrue();
         assertThat(find(Span.class).all()).anyMatch(span -> "status".equals(span.getElement().getAttribute("role")));
     }
 }

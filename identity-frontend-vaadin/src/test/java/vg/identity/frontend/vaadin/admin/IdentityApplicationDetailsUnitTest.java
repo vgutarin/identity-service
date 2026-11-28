@@ -9,6 +9,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.html.DescriptionList;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.BeforeEnterEvent;
@@ -97,9 +98,10 @@ class IdentityApplicationDetailsUnitTest extends BrowserlessTest {
         assertThat(tabs().getSelectedTab().getLabel()).contains("members");
         assertThat(test(grid("application-members-grid")).size()).isEqualTo(1);
         assertThat(back().getHref()).isEqualTo("admin/workspaces/" + new UniqueId(7L) + "?tab=applications");
-        assertThat(find(Span.class, view).all()).extracting(Span::getText).contains(
-                "application.details.id translated: " + ID,
-                "application.details.uri translated: https://t.me/example");
+        assertThat(find(DescriptionList.Term.class, view).all()).extracting(DescriptionList.Term::getText)
+                .containsExactly("application.details.id translated", "application.details.uri translated");
+        assertThat(find(DescriptionList.Description.class, view).all()).extracting(DescriptionList.Description::getText)
+                .containsExactly(ID.toString(), "https://t.me/example");
         verifyNoInteractions(messages);
     }
 
@@ -234,7 +236,7 @@ class IdentityApplicationDetailsUnitTest extends BrowserlessTest {
         test(button("refresh")).click();
 
         assertThat(tabs().isVisible()).isFalse();
-        assertThat(grid("application-messages-grid").isVisible()).isFalse();
+        assertThat(find(Grid.class, view).all()).doesNotContain(grid("application-messages-grid"));
         assertThat(grid("application-messages-grid").getListDataView().getItemCount()).isZero();
         assertThat(errorText()).contains("noAccess");
     }
@@ -280,7 +282,7 @@ class IdentityApplicationDetailsUnitTest extends BrowserlessTest {
         view.beforeEnter(event);
 
         assertThat(errorText()).contains("loadError").doesNotContain("private-token-and-text");
-        assertThat(grid("application-messages-grid").isVisible()).isFalse();
+        assertThat(find(Grid.class, view).all()).doesNotContain(grid("application-messages-grid"));
     }
 
     @Test
@@ -291,7 +293,7 @@ class IdentityApplicationDetailsUnitTest extends BrowserlessTest {
         view.beforeEnter(event);
 
         assertThat(errorText()).contains("noAccess").doesNotContain("private details");
-        assertThat(grid("application-members-grid").isVisible()).isFalse();
+        assertThat(find(Grid.class, view).all()).doesNotContain(grid("application-members-grid"));
         verifyNoInteractions(messages);
     }
 

@@ -1,6 +1,5 @@
 package vg.identity.frontend.vaadin.auth;
 
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.login.LoginForm;
 import com.vaadin.flow.component.login.LoginI18n;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -10,7 +9,7 @@ import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 import vg.identity.frontend.vaadin.service.LocalizationService;
-import vg.identity.frontend.vaadin.ui.LocalePicker;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 
 @Route("login")
 @AnonymousAllowed
@@ -22,12 +21,6 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver, Ha
     public LoginView(LocalizationService localization) {
         this.localization = localization;
         addClassName("login-view");
-        addClassName("public-view");
-        setWidthFull();
-        setMinHeight("100dvh");
-
-        setJustifyContentMode(JustifyContentMode.CENTER);
-        setAlignItems(Alignment.CENTER);
 
         login.setAction("login");
         login.setI18n(loginI18n());
@@ -55,7 +48,7 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver, Ha
                     })));
                 }));
                 """, i18n("ui.password.reveal")));
-        add(new LocalePicker(localization), new Span(i18n("project.name")), login);
+        UiLayouts.publicTask(this, localization, login);
     }
 
     /** Fully localized labels for the login form and its error message. */

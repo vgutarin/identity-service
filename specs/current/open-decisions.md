@@ -34,3 +34,8 @@ replayed after revocation. Verify new shares, replay after revoke, and rollback.
 
 Verify the handoff with a disposable account and a configured Telegram Mini App bot. Open the link
 from [My profile](ui/profile.md#link-telegram), finish linking in Telegram, and confirm that profile Refresh shows Linked.
+
+## App-wide visual redesign
+
+Complete the physical touch and screen reader checks in the
+[design sign-off checklist](../../UI_DESIGN_SIGN_OFF.md).

@@ -24,6 +24,7 @@ import vg.identity.frontend.vaadin.ui.Notifications;
 import vg.identity.frontend.vaadin.ui.TreeExpansion;
 import vg.identity.frontend.vaadin.ui.UiActions;
 import vg.identity.frontend.vaadin.ui.UiFeedback;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 import vg.identity.model.IdentityPermission;
 import vg.identity.model.IdentityRole;
 import vg.identity.model.IdentityWorkspace;
@@ -61,16 +62,13 @@ class IdentityWorkspaceRolesTab extends VerticalLayout {
         this.localization = localization;
         this.authorityChecker = authorityChecker;
 
-        setSizeFull();
-        setPadding(false);
-        setSpacing(true);
+        UiLayouts.collection(this, grid);
         setVisible(false);
 
         configureActions();
         configureGrid();
 
         add(actions, feedback, grid);
-        expand(grid);
     }
 
     void setWorkspace(IdentityWorkspace workspace) {
@@ -97,7 +95,6 @@ class IdentityWorkspaceRolesTab extends VerticalLayout {
 
     private void configureGrid() {
         localization.configureGrid(grid);
-        grid.setSizeFull();
         grid.setEmptyStateText(localization.i18n("No roles found"));
 
         grid.addHierarchyColumn(RoleTreeItem::name)

@@ -31,6 +31,7 @@ import vg.identity.frontend.vaadin.auth.LoginView;
 import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.ui.LocalePicker;
 import vg.identity.frontend.vaadin.ui.ThemePicker;
+import vg.identity.frontend.vaadin.ui.UiBrand;
 import vg.identity.model.principal.IdentityInternalUser;
 
 @PermitAll
@@ -48,8 +49,7 @@ public class MainView extends AppLayout implements AfterNavigationObserver {
         // Use the drawer for the menu
         setPrimarySection(Section.DRAWER);
 
-        // Make the nav bar a header
-        addToNavbar(true, createHeaderContent());
+        addToNavbar(createHeaderContent());
 
         // Put the menu in the drawer
         var menu = createMenu();
@@ -60,7 +60,7 @@ public class MainView extends AppLayout implements AfterNavigationObserver {
         var layout = new HorizontalLayout();
 
         // Configure styling for the header
-        layout.addClassName("main-header");
+        layout.addClassNames("main-header", "aura-surface-solid");
         layout.setWidthFull();
         layout.setSpacing(false);
         layout.setAlignItems(FlexComponent.Alignment.CENTER);
@@ -109,9 +109,6 @@ public class MainView extends AppLayout implements AfterNavigationObserver {
                         )
         );
 
-        // A user icon
-        //layout.add(new Image("images/user.svg", "Avatar"));
-
         return layout;
     }
 
@@ -129,8 +126,7 @@ public class MainView extends AppLayout implements AfterNavigationObserver {
         var logoLayout = new HorizontalLayout();
         logoLayout.addClassName("drawer-logo");
         logoLayout.setAlignItems(FlexComponent.Alignment.CENTER);
-        //logoLayout.add(new Image("images/logo.jpeg", "My Project logo"));
-        logoLayout.add(new Span(localization.i18n("project.name")));
+        logoLayout.add(new UiBrand(localization.i18n("project.name")));
 
         // Display the logo and the menu in the drawer
         layout.add(logoLayout, menu);
@@ -139,6 +135,7 @@ public class MainView extends AppLayout implements AfterNavigationObserver {
 
     private SideNav createMenu() {
         var navMenu = new SideNav();
+        navMenu.addClassName("shell-nav");
         // Flow does not expose the component's toggle localization through a typed setter.
         navMenu.getElement().setPropertyMap("i18n", java.util.Map.of("toggle", localization.i18n("ui.navigation.toggle")));
 

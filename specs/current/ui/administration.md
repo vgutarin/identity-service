@@ -18,8 +18,9 @@ The Vaadin administration routes require OWNER. Services enforce the permissions
 
 ## Shell and navigation
 
-The shell provides a localized page heading, a drawer named Menu, a compact Eng/Ukr selector, an
-appearance menu, and Logout. The username hides on phone widths. Workspaces stays active on
+The shell provides a localized page heading, a tinted drawer named Menu, a compact Eng/Ukr selector,
+an appearance menu, and Logout. The header stays at the top on touch and desktop screens. The
+username hides on phone widths. Workspaces stays active on
 workspace and application details. The language selector reloads the same route and tab, honoring
 open drafts. Appearance defaults to System, which follows the device. Light or Dark applies
 immediately and persists for the Vaadin session without reloading the page.
@@ -33,9 +34,15 @@ changing other query values.
 Collection read failures clear stale rows and retain a scoped error and Refresh. An empty result
 appears only after a successful read.
 
+Administrative collections and tab grids use shared panels. Controls sit above the grid, and wide
+grids scroll within their own region at narrow widths. About, Users, and Channels use a compact
+guidance panel.
+
 ## Workspaces
 
-The workspace parent link returns to Workspaces. The Users tab lists complete channel identifiers
+The workspace parent link returns to Workspaces. The summary shows the name, plain-text description,
+and timestamps. The Applications tab groups its controls and grid in a collection surface.
+The Users tab lists complete channel identifiers
 and distinguishes verified channels from those awaiting verification. Add user validates the email
 inline and focuses the field when invalid. A submitted invitation uses the
 [email confirmation flow](authentication.md).
@@ -66,7 +73,7 @@ Only results relevant to the current application version and tab are displayed.
 
 ## Application details
 
-The header shows the application's name, ID, URI, and timestamps. The parent link uses the
+The summary panel shows the application's name, ID, URI, and timestamps. The parent link uses the
 workspace name and opens its Applications tab. If the name cannot load, the link uses the
 localized workspace type. If access to the parent is denied, it returns to Workspaces.
 

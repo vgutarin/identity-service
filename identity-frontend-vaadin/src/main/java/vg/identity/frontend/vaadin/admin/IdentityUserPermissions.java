@@ -31,6 +31,7 @@ import vg.identity.frontend.vaadin.ui.PickerFeedback;
 import vg.identity.frontend.vaadin.ui.TreeExpansion;
 import vg.identity.frontend.vaadin.ui.UiActions;
 import vg.identity.frontend.vaadin.ui.UiFeedback;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 import vg.identity.model.IdentityResourceType;
 import vg.identity.model.IdentityWorkspace;
 import vg.identity.model.access.Permission;
@@ -67,19 +68,15 @@ public class IdentityUserPermissions extends VerticalLayout {
         this.localization = localization;
         this.authorityChecker = authorityChecker;
 
-        setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        UiLayouts.page(this);
 
         configureUsersGrid();
-        add(UiActions.toolbar(UiActions.refresh(localization, this::refreshUsers)), feedback, usersGrid);
-        expand(usersGrid);
+        add(UiLayouts.collectionPanel(usersGrid, UiActions.toolbar(UiActions.refresh(localization, this::refreshUsers)), feedback));
         refreshUsers();
     }
 
     private void configureUsersGrid() {
         localization.configureGrid(usersGrid);
-        usersGrid.setSizeFull();
         usersGrid.setSelectionMode(Grid.SelectionMode.NONE);
         usersGrid.setEmptyStateText(localization.i18n("No users found"));
         usersGrid.addColumn(IdentityInternalUser::getUsername)

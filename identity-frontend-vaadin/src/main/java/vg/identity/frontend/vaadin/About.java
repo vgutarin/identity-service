@@ -1,12 +1,13 @@
 package vg.identity.frontend.vaadin;
 
-import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import jakarta.annotation.security.PermitAll;
 import vg.identity.frontend.vaadin.service.LocalizationService;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 
 @PageTitle("About")
 @Route(value = "about", layout = MainView.class)
@@ -15,8 +16,6 @@ import vg.identity.frontend.vaadin.service.LocalizationService;
 @PermitAll
 public class About extends VerticalLayout {
     public About(LocalizationService localization) {
-        add(
-            new Span(localization.i18n("about.description"))
-        );
+        UiLayouts.guidance(this, VaadinIcon.INFO_CIRCLE, localization.i18n("about.description"));
     }
 }

@@ -1,15 +1,4 @@
-html {
-  --aura-accent-color-light: var(--aura-blue);
-  --aura-accent-color-dark: var(--aura-blue);
-  --aura-base-radius: 6;
-  --aura-base-size: 20;
-  --aura-contrast-level: 2;
-  --aura-font-family: var(--aura-font-family-system);
-  --aura-surface-level: 0;
-  --ui-control-border-color: color-mix(in srgb, var(--vaadin-text-color) 55%, var(--aura-background-color));
-  --vaadin-input-field-border-color: var(--ui-control-border-color);
-  --vaadin-checkbox-border-color: var(--ui-control-border-color);
-}
+@import url("./public/css/ui-theme.css");
 
 body {
   background: var(--aura-background-color);
@@ -17,12 +6,12 @@ body {
 }
 
 .main-header {
-  background: var(--aura-surface-color);
+  --aura-surface-level: var(--ui-shell-surface-level);
   border-bottom: 1px solid var(--vaadin-border-color-secondary);
   box-sizing: border-box;
   gap: var(--vaadin-gap-m);
   flex-wrap: wrap;
-  min-height: var(--vaadin-size-xl);
+  min-height: var(--ui-header-height);
   padding: var(--vaadin-padding-s) var(--vaadin-padding-m);
 }
 
@@ -81,24 +70,36 @@ body {
 }
 
 .drawer-content {
-  background: var(--aura-surface-color);
-  border-right: 1px solid var(--vaadin-border-color-secondary);
+  background: color-mix(in srgb, var(--aura-accent-text-color) 4%, var(--aura-background-color));
+  border-inline-end: 1px solid var(--vaadin-border-color-secondary);
 }
 
 .drawer-logo {
   border-bottom: 1px solid var(--vaadin-border-color-secondary);
   box-sizing: border-box;
-  min-height: var(--vaadin-size-xl);
-  padding: var(--vaadin-padding-m);
+  min-height: var(--ui-header-height);
+  padding: var(--vaadin-padding-s);
 }
 
-.drawer-logo span {
-  color: var(--aura-accent-text-color);
-  font-size: var(--aura-font-size-l);
+.ui-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vaadin-gap-s);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   font-weight: var(--aura-font-weight-semibold);
-  line-height: var(--aura-line-height-m);
-  margin: 0;
 }
+.ui-brand vaadin-icon,
+.ui-summary-title vaadin-icon {
+  box-sizing: content-box;
+  flex: none;
+  padding: var(--vaadin-padding-xs);
+  border-radius: var(--vaadin-radius-m);
+  background: var(--ui-accent-tint);
+  color: var(--aura-accent-text-color);
+}
+.shell-nav { box-sizing: border-box; padding: var(--vaadin-padding-xs); }
+.shell-nav vaadin-side-nav-item[current]::part(content) { background: var(--ui-accent-tint); }
 
 .navigation-back-button {
   --vaadin-button-font-size: var(--aura-font-size-l);
@@ -122,20 +123,6 @@ vaadin-grid-sorter:not([direction])::part(indicators) { color: var(--vaadin-text
   vaadin-grid-sorter:not([direction]):hover::part(indicators) { color: var(--vaadin-text-color); }
 }
 
-.login-view {
-  background: var(--aura-background-color);
-  color: var(--vaadin-text-color);
-  gap: var(--vaadin-gap-l);
-  padding: var(--vaadin-padding-l);
-}
-
-.login-view h1 {
-  color: var(--aura-accent-text-color);
-  font-size: var(--aura-font-size-xl);
-  font-weight: var(--aura-font-weight-semibold);
-  margin: 0;
-}
-
 .telegram-auth-view {
   background: var(--aura-background-color);
   color: var(--vaadin-text-color);
@@ -146,7 +133,7 @@ vaadin-grid-sorter:not([direction])::part(indicators) { color: var(--vaadin-text
   max-width: 100%;
 }
 
-/* Keep the app header usable on phones: hide the long welcome label and
+/* Keep the app header usable on phones: hide the long username and
    tighten spacing. The wrapping header retains a readable language selector. */
 @media (max-width: 600px) {
   .main-header {
@@ -199,14 +186,107 @@ vaadin-dialog .action-toolbar { margin-block: var(--vaadin-gap-s); }
 }
 .navigation-back-button vaadin-icon { flex-shrink: 0; }
 .ui-feedback { color: var(--aura-red-text); background: var(--aura-background-color); padding: var(--vaadin-padding-m); border-inline-start: 3px solid currentColor; overflow-wrap: anywhere; }
-.public-view { box-sizing: border-box; padding: var(--vaadin-padding-l); gap: var(--vaadin-gap-l); background: var(--aura-background-color); }
-.public-view > h1 { margin: 0; font-size: var(--aura-font-size-xl); }
-.public-view > vaadin-vertical-layout, .public-form { width: min(100%, 360px); max-width: 360px; }
-.public-view > span { max-width: 40rem; overflow-wrap: anywhere; }
-.public-view > .navigation-back-button { width: min(100%, 360px); margin-inline-end: 0; }
+.public-view { box-sizing: border-box; padding: var(--ui-page-gutter); background: var(--aura-background-color); }
+
+.ui-panel {
+  --aura-surface-level: var(--ui-panel-surface-level);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  border: 1px solid var(--vaadin-border-color-secondary);
+  border-radius: var(--ui-panel-radius);
+  padding: var(--ui-panel-padding);
+}
+.ui-page {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  gap: var(--ui-section-gap);
+  padding: var(--ui-page-gutter);
+}
+.ui-detail-summary:not([hidden]) {
+  display: grid;
+  inline-size: 100%;
+  gap: var(--vaadin-gap-s);
+}
+.ui-summary-title {
+  display: flex;
+  align-items: center;
+  gap: var(--vaadin-gap-s);
+  min-inline-size: 0;
+}
+.ui-summary-title h2 { font-size: var(--aura-font-size-xl); }
+.ui-detail-fields { margin: 0; overflow-wrap: anywhere; }
+.ui-detail-fields-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vaadin-gap-s) var(--vaadin-gap-xl);
+}
+.ui-detail-fields-row > div { min-inline-size: 0; }
+.ui-detail-fields dt,
+.ui-detail-summary .entity-timestamps {
+  color: var(--vaadin-text-color-secondary);
+  font-size: var(--aura-font-size-s);
+}
+.ui-detail-fields dd { margin: 0; white-space: pre-wrap; }
+.ui-detail-summary .entity-timestamps {
+  gap: var(--vaadin-gap-xs) var(--vaadin-gap-m);
+}
+.ui-collection:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  gap: var(--ui-section-gap);
+}
+.ui-collection-grid {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  block-size: clamp(18rem, 46dvh, 38rem);
+}
+.ui-public-task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: min(100%, var(--ui-task-width));
+  gap: var(--ui-section-gap);
+  padding: var(--ui-page-gutter);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.ui-public-task > h1 { margin: 0; font-size: var(--aura-font-size-xl); }
+.ui-public-task > .public-form { inline-size: 100%; }
+.ui-public-task > .navigation-back-button { margin-inline-end: 0; }
+.ui-guidance {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-section-gap);
+  max-inline-size: 42rem;
+  overflow-wrap: anywhere;
+}
+.ui-guidance > p { margin: 0; }
+.ui-guidance > vaadin-icon {
+  flex: none;
+  color: var(--aura-accent-text-color);
+}
+.ui-task-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--vaadin-gap-s);
+  padding-block-end: var(--vaadin-padding-s);
+  border-block-end: 1px solid var(--vaadin-border-color-secondary);
+}
+.ui-public-task vaadin-login-form {
+  --vaadin-login-form-padding: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
 vaadin-dialog::part(overlay), vaadin-confirm-dialog::part(overlay) {
   /* Keep Aura's single focus ring readable over translucent, tinted surfaces. */
   --vaadin-focus-ring-color: var(--aura-accent-text-color);
+  --aura-overlay-surface-opacity: 1;
+  border-radius: var(--ui-panel-radius);
   max-height: 92dvh;
   max-width: 92vw;
 }
@@ -224,12 +304,9 @@ vaadin-confirm-dialog > div:not([slot]) { white-space: pre-line; }
 @media (max-width: 600px) {
   .action-toolbar { align-items: stretch; }
   .navigation-back-button { flex-basis: 100%; }
-  .public-view { padding: var(--vaadin-padding-m); }
 }
 .account-profile {
-  box-sizing: border-box;
   max-inline-size: 66rem;
-  padding: var(--vaadin-padding-l);
   gap: var(--vaadin-gap-l);
   overflow-wrap: anywhere;
 }
@@ -277,14 +354,10 @@ vaadin-confirm-dialog > div:not([slot]) { white-space: pre-line; }
   align-items: start;
 }
 .account-profile .profile-card {
-  --aura-surface-level: 1;
   display: grid;
   min-inline-size: 0;
   justify-items: start;
   gap: var(--vaadin-gap-m);
-  padding: var(--vaadin-padding-m);
-  border: 1px solid var(--vaadin-border-color-secondary);
-  border-radius: var(--vaadin-radius-l);
 }
 .account-profile .profile-card h2 {
   display: flex;
@@ -311,7 +384,7 @@ vaadin-confirm-dialog > div:not([slot]) { white-space: pre-line; }
 }
 .account-profile .profile-email-list li + li { border-block-start: 1px solid var(--vaadin-border-color-secondary); }
 .account-profile .profile-email-address { flex: 1 1 12rem; min-inline-size: 0; }
-.account-profile .profile-status {
+.ui-status {
   display: inline-block;
   border: 1px solid currentColor;
   border-radius: 999px;
@@ -320,7 +393,7 @@ vaadin-confirm-dialog > div:not([slot]) { white-space: pre-line; }
   font-weight: 600;
   color: var(--vaadin-text-color-secondary);
 }
-.account-profile .profile-status-positive { color: var(--aura-green-text); }
+.ui-status-positive { color: var(--aura-green-text); }
 .account-profile .profile-fields {
   display: grid;
   inline-size: 100%;
@@ -343,6 +416,3 @@ vaadin-confirm-dialog > div:not([slot]) { white-space: pre-line; }
 .account-profile .profile-link-result h3,
 .account-profile .profile-open-telegram { font-weight: 600; }
 .account-profile .profile-link-result p:empty { display: none; }
-@media (max-width: 600px) {
-  .account-profile { padding: var(--vaadin-padding-m); }
-}

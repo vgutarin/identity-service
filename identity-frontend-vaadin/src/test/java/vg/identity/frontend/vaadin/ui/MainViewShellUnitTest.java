@@ -2,6 +2,7 @@ package vg.identity.frontend.vaadin.ui;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ViewPackages;
+import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.sidenav.SideNavItem;
 import com.vaadin.flow.spring.security.AuthenticationContext;
 import java.util.List;
@@ -36,6 +37,19 @@ class MainViewShellUnitTest extends BrowserlessTest {
         lenient().when(localization.i18n(anyString(), anyString())).thenAnswer(call -> call.getArgument(0));
         when(localization.getProvidedLocales()).thenReturn(List.of(Locale.ENGLISH));
         when(localization.getCurrentLocale()).thenReturn(Locale.ENGLISH);
+    }
+
+    @Test
+    void renderShell_whenHeaderIsCreated_placesNavigationAndPreferencesInTopNavbar() {
+        var shell = new MainView(localization, authentication);
+        com.vaadin.flow.component.UI.getCurrent().add(shell);
+        var header = shell.getChildren().filter(child -> child.getElement().getClassList().contains("main-header"))
+                .findFirst().orElseThrow();
+
+        assertThat(header.getElement().getAttribute("slot")).isEqualTo("navbar");
+        assertThat(find(DrawerToggle.class, header).exists()).isTrue();
+        assertThat(find(LocalePicker.class, header).exists()).isTrue();
+        assertThat(find(ThemePicker.class, header).exists()).isTrue();
     }
 
     @Test

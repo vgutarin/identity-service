@@ -3,6 +3,7 @@ package vg.identity.frontend.vaadin.auth;
 import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -15,7 +16,7 @@ import java.net.URI;
 import lombok.extern.slf4j.Slf4j;
 import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.ui.CredentialsForm;
-import vg.identity.frontend.vaadin.ui.LocalePicker;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 import vg.identity.model.IdentityAction;
 import vg.identity.model.UserProvisioningDetails;
 import vg.identity.service.IdentityActionTokenProcessorService;
@@ -34,6 +35,7 @@ public class IdentityUserEmailVerificationView extends VerticalLayout implements
      */
     public static final String ID_PARAM = "id";
 
+    private final Div task;
     private final transient IdentityActionTokenService actionTokenService;
     private final transient IdentityActionTokenProcessorService actionTokenProcessorService;
     private final LocalizationService localization;
@@ -50,14 +52,9 @@ public class IdentityUserEmailVerificationView extends VerticalLayout implements
         this.actionTokenProcessorService = actionTokenProcessorService;
         this.localization = localization;
 
-        addClassName("public-view");
-        setWidthFull();
-        setMinHeight("100dvh");
-        setJustifyContentMode(JustifyContentMode.CENTER);
-        setAlignItems(Alignment.CENTER);
 
         result.getElement().setAttribute("role", "status");
-        add(new LocalePicker(localization), new H1(i18n("email.verification.title")), result);
+        task = UiLayouts.publicTask(this, localization, new H1(i18n("email.verification.title")), result);
     }
 
     @Override
@@ -98,7 +95,7 @@ public class IdentityUserEmailVerificationView extends VerticalLayout implements
                 credentials -> submitProvisioning(info.actionKey(), credentials)
         );
         provisioningForm.setDisplayName(info.suggestedDisplayName());
-        add(provisioningForm);
+        task.add(provisioningForm);
     }
 
     private void submitProvisioning(String actionKey, CredentialsForm.Credentials credentials) {
@@ -131,7 +128,7 @@ public class IdentityUserEmailVerificationView extends VerticalLayout implements
             return;
         }
 
-        remove(provisioningForm);
+        task.remove(provisioningForm);
         provisioningForm = null;
     }
 
@@ -150,7 +147,7 @@ public class IdentityUserEmailVerificationView extends VerticalLayout implements
             }
 
             consent.setEnabled(false);
-            remove(consent);
+            task.remove(consent);
 
             if (confirmEmailInfo.userUniqueId() == null) {
                 showProvisioningForm(confirmEmailInfo);
@@ -158,7 +155,7 @@ public class IdentityUserEmailVerificationView extends VerticalLayout implements
                 verify(confirmEmailInfo.actionKey());
             }
         });
-        add(consent);
+        task.add(consent);
     }
 
     private void verify(String actionKey) {
@@ -197,7 +194,7 @@ public class IdentityUserEmailVerificationView extends VerticalLayout implements
                 new Text(i18n("email.verification.telegram.bind.suggestion")),
                 link
         );
-        add(bindTelegramSuggestion);
+        task.add(bindTelegramSuggestion);
     }
 
     private void removeBindTelegramSuggestion() {
@@ -205,7 +202,7 @@ public class IdentityUserEmailVerificationView extends VerticalLayout implements
             return;
         }
 
-        remove(bindTelegramSuggestion);
+        task.remove(bindTelegramSuggestion);
         bindTelegramSuggestion = null;
     }
 

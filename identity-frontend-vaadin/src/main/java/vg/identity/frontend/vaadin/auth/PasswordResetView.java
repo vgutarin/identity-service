@@ -1,6 +1,7 @@
 package vg.identity.frontend.vaadin.auth;
 
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -16,7 +17,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.service.VaadinAuthenticationService;
-import vg.identity.frontend.vaadin.ui.LocalePicker;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 import vg.identity.frontend.vaadin.ui.SetPasswordForm;
 import vg.identity.service.IdentityActionTokenProcessorService;
 import vg.identity.service.IdentityActionTokenService;
@@ -37,6 +38,7 @@ public class PasswordResetView extends VerticalLayout implements BeforeEnterObse
     /** Path-parameter name; must match the {@code :id} segment in the {@link Route} template above. */
     public static final String ID_PARAM = "id";
 
+    private final Div task;
     private final transient IdentityActionTokenService actionTokenService;
     private final transient IdentityActionTokenProcessorService actionTokenProcessorService;
     private final transient IdentityUserService userService;
@@ -62,14 +64,9 @@ public class PasswordResetView extends VerticalLayout implements BeforeEnterObse
         this.sessionRegistry = sessionRegistry;
         this.localization = localization;
 
-        addClassName("public-view");
-        setWidthFull();
-        setMinHeight("100dvh");
-        setJustifyContentMode(JustifyContentMode.CENTER);
-        setAlignItems(Alignment.CENTER);
 
         result.getElement().setAttribute("role", "status");
-        add(new LocalePicker(localization), new H1(i18n("password.reset.title")), result);
+        task = UiLayouts.publicTask(this, localization, new H1(i18n("password.reset.title")), result);
     }
 
     @Override
@@ -91,7 +88,7 @@ public class PasswordResetView extends VerticalLayout implements BeforeEnterObse
 
         result.setText(i18n("password.reset.prompt"));
         form = new SetPasswordForm(localization, password -> submit(info.actionKey(), password));
-        add(form);
+        task.add(form);
     }
 
     private void submit(String actionKey, String rawPassword) {
@@ -152,13 +149,13 @@ public class PasswordResetView extends VerticalLayout implements BeforeEnterObse
     private void addRequestNewLink() {
         if (requestNewLink == null) {
             requestNewLink = new RouterLink(i18n("password.reset.requestNew"), PasswordRecoveryRequestView.class);
-            add(requestNewLink);
+            task.add(requestNewLink);
         }
     }
 
     private void removeForm() {
         if (form != null) {
-            remove(form);
+            task.remove(form);
             form = null;
         }
     }

@@ -1,7 +1,7 @@
 # Profile UI
 
 Signed-in users open **My profile** at `/profile` from the main drawer. The read-only page shows the
-active account's display name and username above separate Email and Telegram cards. The cards stack
+active account's display name and username above separate Email and Telegram cards using the shared panel style. The cards stack
 at narrow widths. Email addresses carry individual verification labels.
 
 The Telegram card shows connection status and, for each linked account, its Telegram user ID and

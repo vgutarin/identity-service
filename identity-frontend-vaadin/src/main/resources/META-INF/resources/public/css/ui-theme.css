@@ -1,0 +1,27 @@
+html {
+  --aura-accent-color-light: var(--aura-blue);
+  --aura-accent-color-dark: var(--aura-blue);
+  --aura-base-radius: 6;
+  --aura-base-size: 20;
+  --aura-contrast-level: 2;
+  --aura-font-family: var(--aura-font-family-system);
+  --aura-surface-level: 0;
+  --ui-shell-surface-level: 1;
+  --ui-panel-surface-level: 1;
+  --ui-page-gutter: var(--vaadin-padding-l);
+  --ui-section-gap: var(--vaadin-gap-m);
+  --ui-panel-padding: var(--vaadin-padding-m);
+  --ui-panel-radius: var(--vaadin-radius-l);
+  --ui-task-width: 27rem;
+  --ui-header-height: calc(var(--vaadin-gap-xl) + var(--vaadin-gap-l));
+  --ui-accent-tint: color-mix(in srgb, var(--aura-accent-text-color) 12%, var(--aura-background-color));
+  --ui-control-border-color: color-mix(in srgb, var(--vaadin-text-color) 55%, var(--aura-background-color));
+  --vaadin-input-field-border-color: var(--ui-control-border-color);
+  --vaadin-checkbox-border-color: var(--ui-control-border-color);
+}
+
+@media (max-width: 600px) {
+  html {
+    --ui-page-gutter: var(--vaadin-padding-m);
+  }
+}

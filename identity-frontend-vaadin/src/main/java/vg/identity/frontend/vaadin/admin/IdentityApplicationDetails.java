@@ -7,6 +7,8 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.DescriptionList;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
@@ -36,6 +38,7 @@ import vg.identity.frontend.vaadin.ui.EntityTimestamps;
 import vg.identity.frontend.vaadin.ui.PickerFeedback;
 import vg.identity.frontend.vaadin.ui.UiActions;
 import vg.identity.frontend.vaadin.ui.UiFeedback;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 import vg.identity.model.IdentityApplication;
 import vg.identity.model.IdentityApplicationClaimUser;
 import vg.identity.model.IdentityApplicationMessage;
@@ -73,11 +76,11 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
     private final HorizontalLayout entityActions = new HorizontalLayout();
     private final RouterLink back = new RouterLink();
     private final H2 name = new H2();
-    private final Span applicationId = new Span();
-    private final Span uri = new Span();
+    private final DescriptionList.Description applicationId = new DescriptionList.Description();
+    private final DescriptionList.Description uri = new DescriptionList.Description();
     private final EntityTimestamps timestamps;
     private final Span error = new Span();
-    private final HorizontalLayout details = new HorizontalLayout();
+    private final Div summary;
     private final Tabs tabs = new Tabs();
     private final Tab membersTab;
     private final Tab messagesTab;
@@ -106,6 +109,8 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
     private final Button next;
     private final Span pageLabel = new Span();
     private final HorizontalLayout paging = UiActions.toolbar();
+    private final Div membersContent;
+    private final Div messagesContent;
     private IdentityApplication application;
     private UniqueId requestedApplicationId;
     private Location currentLocation;
@@ -129,6 +134,14 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
         this.localization = localization;
         userPickerFeedback = new PickerFeedback<>(userSelect, text("claims.usersEmpty"), localization.i18n("ui.picker.noMatches"));
         timestamps = new EntityTimestamps(localization);
+        var details = new DescriptionList();
+        details.addClassNames("ui-detail-fields", "ui-detail-fields-row");
+        details.add(new Div(new DescriptionList.Term(text("id")), applicationId),
+                new Div(new DescriptionList.Term(text("uri")), uri));
+        summary = UiLayouts.detailSummary(VaadinIcon.CUBE, name, details, timestamps);
+        membersContent = UiLayouts.collectionPanel(membersGrid, memberActionFeedback);
+        messagesContent = UiLayouts.collectionPanel(messagesGrid);
+        messagesContent.add(paging);
         this.workspaces = workspaces;
         applicationDialogs = new ApplicationDialogs(applications, apiKeys, authorityChecker, objectMapper, localization,
                 this::refreshDetails, () -> getUI().ifPresent(ui -> {
@@ -160,8 +173,7 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
     }
 
     private void configure() {
-        setSizeFull();
-        name.addClassName("entity-title");
+        UiLayouts.page(this);
         UiActions.parentLabel(back, text("back"));
         back.addClassName("navigation-back-button");
         var toolbar = UiActions.toolbar(back, refresh, entityActions);
@@ -169,11 +181,8 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
         toolbar.setAlignItems(FlexComponent.Alignment.CENTER);
         toolbar.expand(back);
         entityActions.addClassName("action-toolbar");
-        details.setWidthFull();
-        details.setWrap(true);
-        details.addClassName("entity-metadata");
-        details.add(applicationId, uri);
         error.getElement().setAttribute("role", "alert");
+        error.addClassName("ui-feedback");
         tabs.addClassName("wrapping-tabs");
         tabs.setWidthFull();
         tabs.addSelectedChangeListener(event -> {
@@ -190,8 +199,7 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
         configureClaims();
         paging.addClassName("collection-paging");
         paging.add(pageLabel, previous, next);
-        add(toolbar, name, details, timestamps, error, tabs, memberActionFeedback, membersGrid, messagesGrid, paging, claimsPanel, apiKeysPanel);
-        expand(membersGrid, messagesGrid, apiKeysPanel);
+        add(toolbar, summary, error, tabs, membersContent, messagesContent, claimsPanel, apiKeysPanel);
         addDetachListener(event -> {
             userPickerDialog.close();
             if (claimsDialog != null) {
@@ -204,7 +212,6 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
     private void configureMembers() {
         localization.configureGrid(membersGrid);
         membersGrid.setId("application-members-grid");
-        membersGrid.setSizeFull();
         membersGrid.setSelectionMode(Grid.SelectionMode.NONE);
         membersGrid.setEmptyStateText(text("members.empty"));
         membersGrid.addColumn(IdentityApplicationUser::displayName).setHeader(text("member.name")).setAutoWidth(true);
@@ -232,8 +239,7 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
     private void configureClaims() {
         localization.configureGrid(claimUsersGrid);
         claimsPanel.setId("application-claims-panel");
-        claimsPanel.setPadding(false);
-        claimsPanel.setWidthFull();
+        UiLayouts.collection(claimsPanel, claimUsersGrid);
         userSelect.setId("application-claims-user");
         userSelect.setLabel(text("claims.user"));
         userSelect.setItemLabelGenerator(user -> user.displayName() + " (" + user.uniqueId() + ")");
@@ -245,7 +251,6 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
         userPickerDialog.add(userSelect, usersState);
         userPickerDialog.getFooter().add(new Button(localization.i18n("Cancel"), event -> userPickerDialog.close()), manageClaims);
         claimUsersGrid.setId("application-claim-users-grid");
-        claimUsersGrid.setSizeFull();
         claimUsersGrid.setEmptyStateText(text("claims.usersWithClaimsEmpty"));
         claimUsersGrid.setSelectionMode(Grid.SelectionMode.NONE);
         claimUsersGrid.addColumn(IdentityApplicationClaimUser::displayName).setHeader(text("claims.user")).setAutoWidth(true);
@@ -266,7 +271,6 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
     private void configureMessages() {
         localization.configureGrid(messagesGrid);
         messagesGrid.setId("application-messages-grid");
-        messagesGrid.setSizeFull();
         messagesGrid.setSelectionMode(Grid.SelectionMode.NONE);
         messagesGrid.setEmptyStateText(text("messages.empty"));
         messagesGrid.addColumn(IdentityApplicationMessage::messageUniqueId).setHeader(text("message.id")).setAutoWidth(true);
@@ -328,8 +332,8 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
             back.setQueryParameters(QueryParameters.simple(Map.of("tab", "applications")));
             updateHeader();
             name.setText(application.getName());
-            applicationId.setText(text("id") + ": " + application.getUniqueId());
-            uri.setText(text("uri") + ": " + (application.getUri() == null ? "" : application.getUri()));
+            applicationId.setText(application.getUniqueId().toString());
+            uri.setText(application.getUri() == null ? "" : application.getUri().toString());
             timestamps.setTimestamps(application.getCreatedAt(), application.getUpdatedAt());
             refreshSelected();
         } catch (EntityNotFoundException missing) {
@@ -367,11 +371,10 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
         back.setQueryParameters(QueryParameters.empty());
         back.setRoute(IdentityWorkspaces.class);
         name.setText("");
-        name.setVisible(false);
+        summary.setVisible(false);
         applicationId.setText("");
         uri.setText("");
         timestamps.clear();
-        details.setVisible(false);
         error.setVisible(false);
         tabs.setVisible(false);
         refresh.setVisible(false);
@@ -392,10 +395,9 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
         membersGrid.setItems(List.of());
         messagesGrid.setItems(List.of());
         claimUsersGrid.setItems(List.of());
-        membersGrid.setVisible(false);
-        messagesGrid.setVisible(false);
+        membersContent.setVisible(false);
+        messagesContent.setVisible(false);
         claimsPanel.setVisible(false);
-        paging.setVisible(false);
         previous.setEnabled(false);
         next.setEnabled(false);
     }
@@ -408,8 +410,7 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
         }
         try {
             var canReadMembers = authorityChecker.hasAuthority(application.getUniqueId(), Permission.App.READ);
-            name.setVisible(canReadMembers);
-            details.setVisible(canReadMembers);
+            summary.setVisible(canReadMembers);
             entityActions.setVisible(canReadMembers);
             var canReadMessages = authorityChecker.hasAuthority(application.getUniqueId(), Permission.App.MESSAGE_READ);
             canReadClaims = canReadMembers;
@@ -436,8 +437,7 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
                 refresh.setVisible(canReadMembers || canReadMessages);
                 if (!canReadMembers && !canReadMessages) {
                     entityActions.removeAll();
-                    name.setVisible(false);
-                    details.setVisible(false);
+                    summary.setVisible(false);
                     showError("noAccess");
                     return;
                 }
@@ -460,7 +460,7 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
             } else {
                 membersGrid.setItems(members.findUsers(application.getUniqueId()));
                 actionsColumn.setVisible(canReadClaims || canSendMessage);
-                membersGrid.setVisible(true);
+                membersContent.setVisible(true);
                 membersGrid.recalculateColumnWidths();
             }
         } catch (AccessDeniedException ignored) {
@@ -632,12 +632,11 @@ public class IdentityApplicationDetails extends VerticalLayout implements Before
             result = messages.findMessages(application.getUniqueId(), page, PAGE_SIZE);
         }
         messagesGrid.setItems(result.getContent());
-        messagesGrid.setVisible(true);
+        messagesContent.setVisible(true);
         previous.setEnabled(result.hasPrevious());
         next.setEnabled(result.hasNext());
         pageLabel.setText(localization.i18n("application.details.page", result.getTotalPages() == 0 ? 0 : page + 1,
                 result.getTotalPages(), result.getTotalElements()));
-        paging.setVisible(true);
     }
 
     private void changePage(int delta) {

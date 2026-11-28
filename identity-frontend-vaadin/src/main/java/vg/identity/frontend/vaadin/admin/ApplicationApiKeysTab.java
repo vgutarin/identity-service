@@ -8,6 +8,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.ui.UiActions;
 import vg.identity.frontend.vaadin.ui.UiFeedback;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 import vg.identity.model.IdentityApiKey;
 import vg.identity.model.IdentityApplication;
 import vg.identity.model.access.Permission;
@@ -32,17 +33,16 @@ final class ApplicationApiKeysTab extends VerticalLayout {
         this.localization = localization;
         this.dialogs = dialogs;
         setId("application-api-keys-panel");
-        setPadding(false);
-        setSizeFull();
+        UiLayouts.collection(this, grid);
         localization.configureGrid(grid);
         grid.setId("application-api-keys-grid");
-        grid.setSizeFull();
         grid.setSelectionMode(Grid.SelectionMode.NONE);
         grid.setEmptyStateText(localization.i18n("No API keys found"));
         grid.addColumn(IdentityApiKey::label).setHeader(localization.i18n("Label")).setAutoWidth(true);
         grid.addColumn(key -> localization.formatDateTime(key.expiresAt()))
                 .setHeader(localization.i18n("Expires")).setAutoWidth(true).setFlexGrow(0);
-        grid.addColumn(key -> localization.i18n(key.revokedAt() == null ? "Active" : "Revoked"))
+        grid.addComponentColumn(key -> UiLayouts.status(
+                        localization.i18n(key.revokedAt() == null ? "Active" : "Revoked"), key.revokedAt() == null))
                 .setHeader(localization.i18n("Status")).setAutoWidth(true).setFlexGrow(0);
         grid.addComponentColumn(this::revokeButton).setKey("actions")
                 .setHeader(localization.i18n("Actions")).setAutoWidth(true).setFlexGrow(0);
@@ -56,7 +56,6 @@ final class ApplicationApiKeysTab extends VerticalLayout {
         });
         generate.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         add(UiActions.toolbar(generate), feedback, grid);
-        expand(grid);
         clear();
     }
 

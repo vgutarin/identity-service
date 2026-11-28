@@ -16,6 +16,7 @@ import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.ui.Dialogs;
 import vg.identity.frontend.vaadin.ui.Notifications;
 import vg.identity.frontend.vaadin.ui.UiFeedback;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 import vg.identity.model.IdentityUserChannel;
 import vg.identity.model.IdentityWorkspace;
 import vg.identity.model.access.Permission;
@@ -46,16 +47,13 @@ class IdentityWorkspaceUsersTab extends VerticalLayout {
         this.localization = localization;
         this.authorityChecker = authorityChecker;
 
-        setSizeFull();
-        setPadding(false);
-        setSpacing(true);
+        UiLayouts.collection(this, grid);
         setVisible(false);
 
         configureActions();
         configureGrid();
 
         add(actions, feedback, grid);
-        expand(grid);
     }
 
     void setWorkspace(IdentityWorkspace workspace) {
@@ -82,7 +80,6 @@ class IdentityWorkspaceUsersTab extends VerticalLayout {
 
     private void configureGrid() {
         localization.configureGrid(grid);
-        grid.setSizeFull();
         grid.setSelectionMode(Grid.SelectionMode.NONE);
         grid.setEmptyStateText(localization.i18n("No users found"));
 

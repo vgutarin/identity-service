@@ -15,6 +15,15 @@ Requirement IDs are stable.
 | UI-003 | Share padding, spacing, toolbar placement, and bounded public forms. Short forms default to one column with labels above. Related fields can share a row, and side labels move above when space is tight. Group longer forms into sections. Use compact, standard, or wide dialogs. Show detail timestamps as inline label/value pairs below domain fields. | Layouts align. Narrow forms reflow without changing reading or keyboard order. Timestamp pairs wrap together. |
 | UI-004 | Support light and dark, touch, zoom, and narrow widths. Keep navigation and required actions reachable. Limit horizontal scrolling to data that needs two dimensions. Meet 4.5:1 contrast for normal text and 3:1 for large text, meaningful control boundaries, states, and focus. | Test usable forms at 200% zoom and reflow at 320 CSS px. Measure contrast in both languages and appearances, including hover, invalid, and overlay states. |
 
+Use the blue Aura palette with softly rounded surfaces and a clear hierarchy between page headings,
+section headings, values, and metadata. Apply one of the shared layouts:
+
+| Layout | Presentation |
+| --- | --- |
+| Administrative collection | Use the available width. Keep collection controls above the data and scroll wide grids within their own region. |
+| Detail | Group the entity name and read-only fields in a summary surface. Put tabs and the active collection below it. |
+| Public task | Place a single-column form or outcome in a bounded panel. Keep the localized task heading distinct from the brand. |
+
 Apply the definitions and exceptions for [text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html),
 [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html), and
 [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).

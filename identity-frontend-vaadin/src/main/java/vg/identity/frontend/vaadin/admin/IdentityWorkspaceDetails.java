@@ -4,7 +4,8 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.DescriptionList;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
@@ -34,6 +35,7 @@ import vg.identity.frontend.vaadin.ui.EntityTimestamps;
 import vg.identity.frontend.vaadin.ui.Notifications;
 import vg.identity.frontend.vaadin.ui.UiActions;
 import vg.identity.frontend.vaadin.ui.UiFeedback;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 import vg.identity.model.IdentityWorkspace;
 import vg.identity.model.access.Permission;
 import vg.identity.service.AuthorityChecker;
@@ -62,7 +64,8 @@ public class IdentityWorkspaceDetails extends VerticalLayout implements BeforeEn
     private final UiFeedback feedback = new UiFeedback();
     private final HorizontalLayout toolbar = new HorizontalLayout();
     private final H2 name = new H2();
-    private final TextArea description = new TextArea();
+    private final DescriptionList.Description description = new DescriptionList.Description();
+    private final Div summary;
     private final EntityTimestamps timestamps;
     private final Tabs managementTabs = new Tabs();
     private final IdentityWorkspaceApplicationsTab applicationsContent;
@@ -96,17 +99,14 @@ public class IdentityWorkspaceDetails extends VerticalLayout implements BeforeEn
         rolesContent = new IdentityWorkspaceRolesTab(workspaceService, roleService, permissionService, localization, authorityChecker);
         usersContent = new IdentityWorkspaceUsersTab(workspaceService, emailService, localization, authorityChecker);
 
-        setSizeFull();
-        setPadding(true);
-        setSpacing(true);
+        UiLayouts.page(this);
 
         configureToolbar();
-        configureDetails();
+        summary = createSummary();
         configureManagementTabs();
 
         toolbar.addClassName("action-toolbar");
-        add(toolbar, feedback, name, detailsLayout(), managementTabs, applicationsContent, rolesContent, usersContent);
-        expand(applicationsContent, rolesContent, usersContent);
+        add(toolbar, feedback, summary, managementTabs, applicationsContent, rolesContent, usersContent);
     }
 
     @Override
@@ -139,11 +139,11 @@ public class IdentityWorkspaceDetails extends VerticalLayout implements BeforeEn
         toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
     }
 
-    private void configureDetails() {
-        name.addClassName("entity-title");
-        description.setLabel(localization.i18n("Description"));
-        description.setWidthFull();
-        description.setReadOnly(true);
+    private Div createSummary() {
+        var fields = new DescriptionList();
+        fields.addClassName("ui-detail-fields");
+        fields.add(new Div(new DescriptionList.Term(localization.i18n("Description")), description));
+        return UiLayouts.detailSummary(VaadinIcon.CUBES, name, fields, timestamps);
     }
 
     private void configureManagementTabs() {
@@ -163,15 +163,6 @@ public class IdentityWorkspaceDetails extends VerticalLayout implements BeforeEn
                 updateSelectedTabUrl();
             }
         });
-    }
-
-    private FormLayout detailsLayout() {
-        var layout = Dialogs.singleColumnForm(
-                description,
-                timestamps
-        );
-        layout.setWidthFull();
-        return layout;
     }
 
     private void refresh() {
@@ -195,11 +186,10 @@ public class IdentityWorkspaceDetails extends VerticalLayout implements BeforeEn
         usersContent.setWorkspace(canReadUsers ? workspace : null);
         if (!canReadUsers) usersContent.refresh();
         refreshManagementTabs();
-        name.setVisible(true);
-        description.setVisible(true);
+        summary.setVisible(true);
         name.setText(workspace.getName());
-        description.setValue(workspace.getDescription() == null ? "" : workspace.getDescription());
-        description.setPlaceholder(localization.i18n("No description"));
+        var value = workspace.getDescription();
+        description.setText(value == null || value.isBlank() ? localization.i18n("No description") : value);
         timestamps.setTimestamps(workspace.getCreatedAt(), workspace.getUpdatedAt());
     }
 
@@ -232,9 +222,8 @@ public class IdentityWorkspaceDetails extends VerticalLayout implements BeforeEn
 
     void clearProtectedData() {
         name.setText("");
-        description.clear();
-        name.setVisible(false);
-        description.setVisible(false);
+        description.setText("");
+        summary.setVisible(false);
         timestamps.clear();
         managementTabs.setVisible(false);
         applicationsContent.setActive(false);

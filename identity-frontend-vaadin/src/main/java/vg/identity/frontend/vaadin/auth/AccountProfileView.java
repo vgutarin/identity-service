@@ -29,6 +29,7 @@ import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.ui.Dialogs;
 import vg.identity.frontend.vaadin.ui.UiActions;
 import vg.identity.frontend.vaadin.ui.UiFeedback;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 import vg.identity.service.IdentityAccountService;
 
 @PermitAll
@@ -51,10 +52,8 @@ public class AccountProfileView extends VerticalLayout implements BeforeEnterObs
     public AccountProfileView(IdentityAccountService accounts, LocalizationService localization) {
         this.accounts = accounts;
         this.localization = localization;
+        UiLayouts.page(this);
         addClassName("account-profile");
-        setWidthFull();
-        setPadding(false);
-        setSpacing(false);
         identity.addClassName("profile-identity");
         details.addClassName("profile-cards");
         result.addClassName("profile-link-result");
@@ -141,14 +140,15 @@ public class AccountProfileView extends VerticalLayout implements BeforeEnterObs
                 var address = new Span(email.address());
                 address.addClassName("profile-email-address");
                 address.getElement().setAttribute("dir", "auto");
-                emails.add(new ListItem(address, status(email.verified() ? "verified" : "unverified", email.verified())));
+                emails.add(new ListItem(address,
+                        UiLayouts.status(text(email.verified() ? "verified" : "unverified"), email.verified())));
             }
             emailCard.add(emails);
         }
 
         var telegramCard = card("telegram", VaadinIcon.PAPERPLANE_O);
         var linked = profile.telegramStatus() == IdentityAccountService.TelegramStatus.LINKED;
-        telegramCard.add(status(linked ? "linked" : "notLinked", linked));
+        telegramCard.add(UiLayouts.status(text(linked ? "linked" : "notLinked"), linked));
         switch (profile.telegramStatus()) {
             case LINKED -> profile.telegramAccounts().forEach(account -> telegramCard.add(telegramDetails(account)));
             case VERIFY_EMAIL -> telegramCard.add(new Paragraph(text("verifyEmail")));
@@ -166,16 +166,9 @@ public class AccountProfileView extends VerticalLayout implements BeforeEnterObs
         symbol.getElement().setAttribute("aria-hidden", "true");
         var heading = new H2(text(label));
         heading.addComponentAsFirst(symbol);
-        var card = new Div(heading);
-        card.addClassNames("profile-card", "aura-surface-solid");
+        var card = UiLayouts.panel(heading);
+        card.addClassName("profile-card");
         return card;
-    }
-
-    private Span status(String label, boolean positive) {
-        var status = new Span(text(label));
-        status.addClassName("profile-status");
-        if (positive) status.addClassName("profile-status-positive");
-        return status;
     }
 
     private DescriptionList telegramDetails(IdentityAccountService.TelegramAccount account) {

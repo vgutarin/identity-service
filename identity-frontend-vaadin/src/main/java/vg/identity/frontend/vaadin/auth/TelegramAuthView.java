@@ -6,6 +6,7 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.dependency.JavaScript;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -16,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import vg.identity.frontend.vaadin.service.LocalizationService;
 import vg.identity.frontend.vaadin.service.VaadinAuthenticationService;
 import vg.identity.frontend.vaadin.ui.CredentialsForm;
-import vg.identity.frontend.vaadin.ui.LocalePicker;
+import vg.identity.frontend.vaadin.ui.UiLayouts;
 import vg.identity.frontend.vaadin.ui.UiActions;
 import vg.identity.model.UserProvisioningDetails;
 import vg.identity.service.TelegramLoginService;
@@ -34,6 +35,7 @@ import vg.identity.service.TelegramLoginService;
 @AnonymousAllowed
 public class TelegramAuthView extends VerticalLayout implements HasDynamicTitle {
 
+    private final Div task;
     private final transient TelegramLoginService loginService;
     private final transient VaadinAuthenticationService authenticationService;
     private final LocalizationService localization;
@@ -56,17 +58,12 @@ public class TelegramAuthView extends VerticalLayout implements HasDynamicTitle 
         this.localization = localization;
 
         addClassName("telegram-auth-view");
-        addClassName("public-view");
-        setWidthFull();
-        setMinHeight("100dvh");
-        setAlignItems(Alignment.CENTER);
-        setJustifyContentMode(JustifyContentMode.CENTER);
 
         retry = new Button(i18n("telegram.auth.retry"), click -> requestTelegramInitData());
         retry.addClassName("telegram-auth-retry");
 
         result.getElement().setAttribute("role", "status");
-        add(new LocalePicker(localization), new H1(i18n("telegram.auth.title")), result, retry);
+        task = UiLayouts.publicTask(this, localization, new H1(i18n("telegram.auth.title")), result, retry);
     }
 
     @Override
@@ -158,7 +155,7 @@ public class TelegramAuthView extends VerticalLayout implements HasDynamicTitle 
             consentGranted = true;
             login(true, null);
         });
-        add(consent);
+        task.add(consent);
         UiActions.restoreActionFocus(consent);
     }
 
@@ -185,7 +182,7 @@ public class TelegramAuthView extends VerticalLayout implements HasDynamicTitle 
                 ))
         );
         credentialsForm.setDisplayName(loginResult.suggestedDisplayName());
-        add(credentialsForm);
+        task.add(credentialsForm);
     }
 
     private void showFailure() {
@@ -200,7 +197,7 @@ public class TelegramAuthView extends VerticalLayout implements HasDynamicTitle 
         if (consent == null) {
             return;
         }
-        remove(consent);
+        task.remove(consent);
         consent = null;
     }
 
@@ -208,7 +205,7 @@ public class TelegramAuthView extends VerticalLayout implements HasDynamicTitle 
         if (credentialsForm == null) {
             return;
         }
-        remove(credentialsForm);
+        task.remove(credentialsForm);
         credentialsForm = null;
     }
 

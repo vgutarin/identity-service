@@ -12,6 +12,7 @@ import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.html.DescriptionList;
 import com.vaadin.flow.component.sidenav.SideNavItem;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
@@ -115,9 +116,10 @@ class IdentityApplicationDetailsTest extends SpringBrowserlessTest {
         assertThat(view.getPageTitle()).isEqualTo("Application details");
         assertThat(find(H1.class).all()).anyMatch(title -> title.getText().equals("Application details"));
         assertThat(view.getElement().getOuterHTML()).doesNotContain("never-show-this-token");
-        assertThat(find(Span.class, view).all()).extracting(Span::getText).contains(
-                localization.i18n("application.details.id") + ": " + ID,
-                localization.i18n("application.details.uri") + ": https://t.me/sample_app");
+        assertThat(find(DescriptionList.Term.class, view).all()).extracting(DescriptionList.Term::getText)
+                .containsExactly(localization.i18n("application.details.id"), localization.i18n("application.details.uri"));
+        assertThat(find(DescriptionList.Description.class, view).all()).extracting(DescriptionList.Description::getText)
+                .containsExactly(ID.toString(), "https://t.me/sample_app");
         assertThat(test(grid("application-members-grid")).getCellText(0, 0)).isEqualTo("Alice");
         verifyNoInteractions(messages);
         verifyNoInteractions(users, claims);

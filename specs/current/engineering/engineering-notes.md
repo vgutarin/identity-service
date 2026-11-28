@@ -177,8 +177,15 @@ and domain contracts. Update the standard for reusable UI rules and the skill fo
 ### Theme customization
 
 Use supported Aura/Base properties and component variants for the installed version. Use documented
-inputs for theme overrides and computed properties as values. Keep shared overrides in `styles.css`.
-Scope view-specific selectors explicitly. `@StyleSheet` loads CSS without isolating it.
+inputs for theme overrides and computed properties as values. `styles.css` imports
+`public/css/ui-theme.css` relative to the stylesheet URL so it loads before sign-in and under a
+servlet context path. The theme file owns the Aura configuration and shared design tokens.
+Vaadin can inline the import in a production build.
+Keep shared layouts and component overrides in `styles.css`. Scope view-specific selectors
+explicitly. `@StyleSheet` loads CSS without isolating it.
+
+`UiLayouts` applies the shared panel, collection, detail summary, public task, and status styles
+to Flow components. Views provide their headings, data, and actions.
 
 ### UI verification
 
